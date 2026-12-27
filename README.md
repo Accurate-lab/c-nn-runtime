@@ -46,6 +46,8 @@ final_loss=0.002392 predicted=[0,1,1,0] labels=[0,1,1,0] correct=4/4
 
 RAII 版本输出：`C++20 RAII facade: final_loss=0.00239169 predictions=0,1,1,0 correct=4/4 nodes=3`。
 
+在 Visual Studio 2026 中可将 `mlp_xor_cpp` 设为启动项目后按 Ctrl+F5；CMake 已为两个示例设置 `VS_DEBUGGER_WORKING_DIRECTORY=$<TARGET_FILE_DIR:...>`，使调试器在 `registry.json`、算子 DLL 所在目录启动。若修改 `CMakeLists.txt` 后 VS 尚未自动重配，执行一次 `cmake --build build --config Release --parallel 1` 后重试。
+
 运行示例（仓库根目录）：
 
 ```powershell
