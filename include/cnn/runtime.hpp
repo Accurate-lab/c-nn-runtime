@@ -91,6 +91,26 @@ inline void sgd_step(Graph& graph, float learning_rate) {
     check(nn_sgd_step(graph.native(), &optimizer), "nn_sgd_step");
 }
 
+/* Stateful Adam over a frozen Graph. Declare Adam after Graph so it is
+   destroyed first; the Graph must stay alive for the optimizer's lifetime. */
+class Adam {
+public:
+    explicit Adam(Graph& graph, float learning_rate = 0.001f, float beta1 = 0.9f,
+                  float beta2 = 0.999f, float epsilon = 1e-7f)
+        : handle_(nullptr) {
+        nn_adam_config_t config{learning_rate, beta1, beta2, epsilon};
+        check(nn_adam_create(&handle_, graph.native(), &config), "nn_adam_create");
+    }
+    ~Adam() { nn_adam_destroy(handle_); }
+    Adam(const Adam&) = delete;
+    Adam& operator=(const Adam&) = delete;
+    Adam(Adam&& other) noexcept : handle_(std::exchange(other.handle_, nullptr)) {}
+    void step() { check(nn_adam_step(handle_), "nn_adam_step"); }
+    int timestep() const noexcept { return nn_adam_timestep(handle_); }
+private:
+    nn_adam_t* handle_;
+};
+
 } // namespace cnn
 
 #endif
