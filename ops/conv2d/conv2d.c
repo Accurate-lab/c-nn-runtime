@@ -13,6 +13,8 @@
 
 #define CONV_K 3
 #define CONV_KK (CONV_K * CONV_K)
+#define CONV_OC_BLOCK 8
+#define CONV_S_BLOCK 8
 
 typedef struct conv2d_ctx {
     nn_op_context_t base;
@@ -137,7 +139,7 @@ NN_API int NN_CALL nn_conv2d_forward(void* opaque, const nn_tensor_t* in,
                                      nn_tensor_t* out, nn_graph_t* g) {
     conv2d_ctx_t* ctx = (conv2d_ctx_t*)opaque;
     int batch, h, w, oh, ow;
-    int K, spatial, jobs;
+    int K, spatial, jobs, oc_blocks, s_tiles;
     size_t P, needed;
     int rc;
     if (!ctx || !in || !out || !in->data || !out->data || in->dtype != NN_FLOAT32 ||
@@ -160,25 +162,40 @@ NN_API int NN_CALL nn_conv2d_forward(void* opaque, const nn_tensor_t* in,
     ctx->last_batch = batch; ctx->last_h = h; ctx->last_w = w; ctx->last_oh = oh; ctx->last_ow = ow;
     im2col_transposed(ctx, batch, h, w, oh, ow);
 
-    /* Matrix product for each (oc,n): out_row[spatial] += W[oc,k] * col[k,spatial].
-       Inner spatial loop is contiguous and independent for vectorization. */
-    jobs = ctx->out_channels * batch;
+    /* Register-blocked GEMM: one 4x16 output tile is accumulated for a fixed
+       sample. Each im2col element loaded is reused by four output channels. */
+    oc_blocks = (ctx->out_channels + CONV_OC_BLOCK - 1) / CONV_OC_BLOCK;
+    s_tiles = (spatial + CONV_S_BLOCK - 1) / CONV_S_BLOCK;
+    jobs = batch * oc_blocks * s_tiles;
     #pragma omp parallel
     {
         int tid = omp_get_thread_num(), threads = omp_get_num_threads();
-        int jb, k, s, ocn, bn;
+        int jb, k, s, b, bn, ob, st, oc0, ss, oc_count, s_count;
         for (jb = tid; jb < jobs; jb += threads) {
-            ocn = jb / batch;
-            bn = jb % batch;
-            {
-                const float* NN_RESTRICT wrow = ctx->weight + (size_t)ocn * K;
-                float* NN_RESTRICT orow = out->data + ((size_t)bn * ctx->out_channels + ocn) * spatial;
-                for (s = 0; s < spatial; ++s) orow[s] = ctx->bias[ocn];
-                for (k = 0; k < K; ++k) {
-                    float weight_value = wrow[k];
-                    const float* NN_RESTRICT col = ctx->col_cache + (size_t)k * P + (size_t)bn * spatial;
-                    for (s = 0; s < spatial; ++s) orow[s] += weight_value * col[s];
+            float acc[CONV_OC_BLOCK * CONV_S_BLOCK];
+            float col_tile[CONV_S_BLOCK];
+            bn = jb / (oc_blocks * s_tiles);
+            ob = (jb % (oc_blocks * s_tiles)) / s_tiles;
+            st = jb % s_tiles;
+            oc0 = ob * CONV_OC_BLOCK;
+            ss = st * CONV_S_BLOCK;
+            oc_count = ctx->out_channels - oc0;
+            if (oc_count > CONV_OC_BLOCK) oc_count = CONV_OC_BLOCK;
+            s_count = spatial - ss;
+            if (s_count > CONV_S_BLOCK) s_count = CONV_S_BLOCK;
+            for (b = 0; b < oc_count; ++b)
+                for (s = 0; s < s_count; ++s) acc[b * CONV_S_BLOCK + s] = ctx->bias[oc0 + b];
+            for (k = 0; k < K; ++k) {
+                const float* NN_RESTRICT col = ctx->col_cache + (size_t)k * P + (size_t)bn * spatial + ss;
+                for (s = 0; s < s_count; ++s) col_tile[s] = col[s];
+                for (b = 0; b < oc_count; ++b) {
+                    float weight_value = ctx->weight[(size_t)(oc0 + b) * K + k];
+                    for (s = 0; s < s_count; ++s) acc[b * CONV_S_BLOCK + s] += weight_value * col_tile[s];
                 }
+            }
+            for (b = 0; b < oc_count; ++b) {
+                float* NN_RESTRICT orow = out->data + ((size_t)bn * ctx->out_channels + oc0 + b) * spatial + ss;
+                for (s = 0; s < s_count; ++s) orow[s] = acc[b * CONV_S_BLOCK + s];
             }
         }
     }

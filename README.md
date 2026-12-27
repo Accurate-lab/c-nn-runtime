@@ -138,3 +138,7 @@ python tools\cnn_parity.py compare --c-logits .\build\artifacts\c_logits.bin --r
 实测一个 batch=128 的 C 运行时训练步约79ms，其中 **Conv2 forward 23.784ms + backward 34.068ms = 57.852ms，占73.2%**；PyTorch同条件整步约11.827ms（快约6.68×）。自研Adam、zero_grad等反而更快，主要差距在卷积。详见 [docs/performance_profile.md](docs/performance_profile.md) 与 `bench/profile_c_runtime.cpp`、`bench/profile_torch.py`。
 
 当前标签 **`v0.7.1-profile`**。若继续性能优化，优先做Conv2前后向的寄存器/缓存分块；之后才考虑发布整理。
+
+### v0.8.0：寄存器分块与FP-fast性能版
+
+Conv2前向改为8输出通道×8空间位置分块，每份im2col供8通道复用；Conv2编译加`/fp:fast`。20次中位训练步从79.0ms降到**64.14ms（约1.23×加速）**，其中Conv2前向23.78→18.63ms、反向34.07→25.92ms。CTest13/13、1/2/4/8线程、有限差分通过；同权推理仍9914/10000、0分歧，logit最大绝对误差3.624e-5。**此版本未重跑15轮完整训练，99.18%仍是v0.7.0的结果**。标签`v0.8.0-perf`。
