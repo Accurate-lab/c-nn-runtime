@@ -189,3 +189,12 @@
 - **内部拆解：db 0.0746ms、dW 5.3166ms、dCol 20.083ms、col2im 0.8273ms**，合计26.3015ms与外层吻合。dCol占Conv2反向76.1%，是唯一值得马上重做的热点；db可忽略，dW较高效，col2im很小。
 - CTest13/13。新增证据`docs/evidence/v0.9.0-conv-backward-breakdown.txt`，详细 [performance_profile.md](performance_profile.md) 第五节。未改训练/推理结果，没有重新训练或新精度宣称。标签`v0.9.0-profile`。
 - 下一步方向：dCol改为dY转置成`[P,OC]`连续、权重打包`[K,OC]`，按输出块做点积/AVX2微内核，每输出只写一次；取代当前每oc反复读写的axpy方式。
+
+## v0.9.0：dCol布局转换+分块点积，性能提升保留
+
+- 分支`perf/v0.9-dcol-layout-kernel`。Conv2上下文新增`dyt_cache`（[P,OC]）与`wt_cache`（[K,OC]）工作区，按需扩容复用，release释放。
+- 反向dCol：并行把dY由NCHW转成[p,oc]连续；权重打包W[oc,k]→W_T[k,oc]；OpenMP手动分片后，每个任务独占一块p（CONV_DCOL_P_BLOCK=32），对每个k做OC=64连续点积，结果直接写入dcol[k,p]一次。跨线程输出互不重叠，无需归约/原子操作。
+- 同条件20次中位：整步**46.39ms**（v0.8 64.14ms，约1.38×；相对最原始79ms约1.70×）；Conv2 forward18.167ms；Conv2 backward25.924→**9.211ms（约2.81×）**。内部：dCol20.083→**3.1097ms（约6.46×）**，dW5.2303ms、col2im0.6682ms、db0.1119ms。dCol降到Conv2反向33.8%，不再是绝对支配项；现在float前向与dW成为更大项。
+- 正确性：CTest13/13；Conv2的PyTorch fixture和有限差分在1/2/4/8线程全过；同权推理9914/10000、0预测分歧；max abs logit error3.62396e-5（与v0.8一致），mean2.3484e-6，allclose1e-4通过。10k前向约2.055s（与v0.8约2.04s相当；本次优化主要针对训练反向）。
+- **未重跑完整15轮训练**，99.18%仍是v0.7.0结果；按当前速度预计会更短，但必须实测后才能声明新耗时/精度。AVX2、FP-fast与Windows OpenMP DLL映射边界沿用v0.8说明。
+- 证据`docs/evidence/v0.9.0-*`，标签**`v0.9.0-perf`**。此前`v0.9.0-profile`是诊断标签，不冲突。

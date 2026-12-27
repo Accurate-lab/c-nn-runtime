@@ -49,6 +49,7 @@ void NN_CALL nn_conv2d_profile_read(double milliseconds[4], unsigned long long* 
 #define CONV_KK (CONV_K * CONV_K)
 #define CONV_OC_BLOCK 8
 #define CONV_S_BLOCK 8
+#define CONV_DCOL_P_BLOCK 32
 
 typedef struct conv2d_ctx {
     nn_op_context_t base;
@@ -68,6 +69,10 @@ typedef struct conv2d_ctx {
     size_t col_capacity;
     float* dcol_cache;
     size_t dcol_capacity;
+    float* dyt_cache;       /* [P, out_channels] transposed dY workspace */
+    size_t dyt_capacity;
+    float* wt_cache;        /* [K, out_channels] packed weights workspace */
+    size_t wt_capacity;
 } conv2d_ctx_t;
 
 static uint32_t next_random(uint32_t* state) {
@@ -302,21 +307,49 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
     if (!grad_in) return NN_OK;
     rc = ensure_cache(&ctx->dcol_cache, &ctx->dcol_capacity, needed);
     if (rc != NN_OK) return rc;
-    /* dCol[k,p] = sum_oc W[oc,k] * dy[oc,p]. Each k row is independent. */
+    rc = ensure_cache(&ctx->dyt_cache, &ctx->dyt_capacity, P * (size_t)ctx->out_channels);
+    if (rc != NN_OK) return rc;
+    rc = ensure_cache(&ctx->wt_cache, &ctx->wt_capacity, (size_t)K * ctx->out_channels);
+    if (rc != NN_OK) return rc;
+    /* dCol[k,p] = dot(W_T[k,0..OC-1], dY_T[p,0..OC-1]).
+       Repack both operands so the 64-channel dot product reads contiguous
+       memory; every dCol element is written exactly once after accumulation. */
     #pragma omp parallel
     {
         int tid = omp_get_thread_num(), threads = omp_get_num_threads();
-        int kk, occ, nn, ss;
+        const int OC = ctx->out_channels;
         size_t pp;
+        int kk, occ, nn, ss;
+        int p_jobs = (int)((P + CONV_DCOL_P_BLOCK - 1) / CONV_DCOL_P_BLOCK);
+        int job, p0, pc, q, k;
+        /* Transpose dY from [n,oc,s] to [p,oc], parallel over p rows. */
+        for (pp = (size_t)tid; pp < P; pp += (size_t)threads) {
+            nn = (int)(pp / (size_t)spatial);
+            ss = (int)(pp % (size_t)spatial);
+            float* NN_RESTRICT dst = ctx->dyt_cache + pp * (size_t)OC;
+            for (occ = 0; occ < OC; ++occ) {
+                dst[occ] = grad_out->data[((size_t)nn * OC + (size_t)occ) * (size_t)spatial + (size_t)ss];
+            }
+        }
+        /* Pack W[oc,k] into W_T[k,oc], parallel over k rows. */
         for (kk = tid; kk < K; kk += threads) {
-            float* NN_RESTRICT dc = ctx->dcol_cache + (size_t)kk * P;
-            for (pp = 0; pp < P; ++pp) dc[pp] = 0.0f;
-            for (occ = 0; occ < ctx->out_channels; ++occ) {
-                float weight_value = ctx->weight[(size_t)occ * K + kk];
-                for (nn = 0; nn < batch; ++nn) {
-                    const float* NN_RESTRICT dy = grad_out->data + ((size_t)nn * ctx->out_channels + occ) * spatial;
-                    float* NN_RESTRICT dcp = dc + (size_t)nn * spatial;
-                    for (ss = 0; ss < spatial; ++ss) dcp[ss] += weight_value * dy[ss];
+            float* NN_RESTRICT dst = ctx->wt_cache + (size_t)kk * (size_t)OC;
+            for (occ = 0; occ < OC; ++occ) dst[occ] = ctx->weight[(size_t)occ * (size_t)K + (size_t)kk];
+        }
+        #pragma omp barrier
+        /* Each job owns a disjoint block of output positions p for every k. */
+        for (job = tid; job < p_jobs; job += threads) {
+            p0 = job * CONV_DCOL_P_BLOCK;
+            pc = (int)P - p0;
+            if (pc > CONV_DCOL_P_BLOCK) pc = CONV_DCOL_P_BLOCK;
+            for (k = 0; k < K; ++k) {
+                const float* NN_RESTRICT wrow = ctx->wt_cache + (size_t)k * (size_t)OC;
+                float* NN_RESTRICT outrow = ctx->dcol_cache + (size_t)k * P + (size_t)p0;
+                for (q = 0; q < pc; ++q) {
+                    const float* NN_RESTRICT drow = ctx->dyt_cache + ((size_t)p0 + (size_t)q) * (size_t)OC;
+                    float sum = 0.0f;
+                    for (occ = 0; occ < OC; ++occ) sum += wrow[occ] * drow[occ];
+                    outrow[q] = sum;
                 }
             }
         }
@@ -370,6 +403,6 @@ NN_API int NN_CALL nn_conv2d_release(void* opaque) {
     conv2d_ctx_t* ctx = (conv2d_ctx_t*)opaque;
     if (!ctx) return NN_OK;
     free(ctx->weight); free(ctx->bias); free(ctx->grad_weight); free(ctx->grad_bias);
-    free(ctx->col_cache); free(ctx->dcol_cache); free(ctx);
+    free(ctx->col_cache); free(ctx->dcol_cache); free(ctx->dyt_cache); free(ctx->wt_cache); free(ctx);
     return NN_OK;
 }
