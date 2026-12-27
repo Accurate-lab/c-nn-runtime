@@ -408,7 +408,30 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
             for (k = 0; k < K; ++k) {
                 const float* NN_RESTRICT wrow = ctx->wt_cache + (size_t)k * (size_t)OC;
                 float* NN_RESTRICT outrow = ctx->dcol_cache + (size_t)k * P + (size_t)p0;
-                for (q = 0; q < pc; ++q) {
+#if defined(NN_AVX2)
+                if ((OC & 15) == 0) {
+                    for (q = 0; q + 4 <= pc; q += 4) {
+                        __m256 a0[4], a1[4];
+                        int t;
+                        for (t = 0; t < 4; ++t) { a0[t] = _mm256_setzero_ps(); a1[t] = _mm256_setzero_ps(); }
+                        for (occ = 0; occ < OC; occ += 16) {
+                            __m256 w0 = _mm256_loadu_ps(wrow + occ);
+                            __m256 w1 = _mm256_loadu_ps(wrow + occ + 8);
+                            for (t = 0; t < 4; ++t) {
+                                const float* drow = ctx->dyt_cache + ((size_t)p0 + (size_t)q + (size_t)t) * (size_t)OC + occ;
+                                a0[t] = _mm256_fmadd_ps(w0, _mm256_loadu_ps(drow), a0[t]);
+                                a1[t] = _mm256_fmadd_ps(w1, _mm256_loadu_ps(drow + 8), a1[t]);
+                            }
+                        }
+                        for (t = 0; t < 4; ++t) outrow[q + t] = horizontal_sum_avx2(_mm256_add_ps(a0[t], a1[t]));
+                    }
+                } else {
+                    q = 0;
+                }
+#else
+                q = 0;
+#endif
+                for (; q < pc; ++q) {
                     const float* NN_RESTRICT drow = ctx->dyt_cache + ((size_t)p0 + (size_t)q) * (size_t)OC;
                     float sum = 0.0f;
                     for (occ = 0; occ < OC; ++occ) sum += wrow[occ] * drow[occ];
