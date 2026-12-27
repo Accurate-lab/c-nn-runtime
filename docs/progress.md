@@ -214,3 +214,11 @@
 - 20次中位（batch128,OMP8）：整步**33.61ms**（v0.9 46.39ms，约1.38×；v0.8 64.14ms约1.91×；原始79ms约2.35×）。Conv2 forward**18.167→6.1166ms（约2.97×）**；Conv2 backward本次10.221ms（前次9.211ms，属波动/未改该路径）；dW6.31ms、dCol3.07ms、col2im.70ms、db.076ms。现整步耗时更均衡，forward、backward各约12.98/20.68ms（其中其它层反向也占几ms）。
 - 10,000张官方推理：**0.874608秒**（v0.9约2.055秒，约2.35×），正确9914/10000、0预测分歧，max abs logit error3.62396e-5、mean2.3484e-6，allclose1e-4通过。CTest13/13，Conv2 fixture/有限差分及OMP线程1/2/4/8均过。
 - **未再次完整训练**：v0.9训练结果333.717s/99.18%仍是最后一次完整训练事实；按新步速推算v0.10训练可能约4分钟，但须实测才可声明。新版本仍依赖支持AVX2的x64 CPU。证据`docs/evidence/v0.10.0-*`，标签**`v0.10.0-perf`**。
+
+## v0.11.0：Conv2 dW显式AVX2 + 全算子AVX2/FMA编译优化
+
+- 分支`perf/v0.11-avx2-dw-and-ops`。dW：每个oc线程内，一次取8个k行的col指针与8个`__m256`累加器；沿空间每步加载一次8个dY值，供8行FMA复用；末尾水平归约，空间/ K余数用标量尾部正确累加（conv1 K=9最后1行走标量，spatial676余4；conv2 spatial121余1）。
+- 其余fc/relu/maxpool2d/flatten/dropout DLL统一加`/arch:AVX2 /fp:fast`（原只conv2d）。这是编译器向量化调优，不声称全部为手写intrinsic；收益依算子不同。
+- 20次中位batch128/OMP8：整步**28.83ms**（v0.10 33.61，约1.17×；原始79约2.74×）。Conv2 forward5.4416ms；Conv2 backward7.5477ms；内部dW6.31→**3.5885ms（约1.76×）**、dCol2.9907、col2im.7085、db0.0817ms。其他实测：conv1_fwd约2.345→0.757ms，pool1_fwd约1.118ms、pool2_fwd0.3947ms、fc_fwd0.0942ms均明显下降；relu1_fwd1.131ms、relu2_fwd0.4088ms、relu1bwd2.7408ms、relu2bwd1.2164ms、fc_bwd1.8416ms，这些并未较v0.9明显改善（噪声/内存带宽），下一步可再做专门AVX2/融合。
+- 10k推理**0.6684s**（v0.10 .8746s，再快约1.31×）。同权推理9914/10000、0分歧，max abs logit error**9.5367e-6**、mean7.976e-7（更好，均小于1e-4）；CTest13/13；fixture/有限差分/1,2,4,8线程全过。
+- **尚未完整重训**，最近完整训练仍v0.9的333.717s/99.18%。证据`docs/evidence/v0.11.0-*`，标签**`v0.11.0-perf`**。

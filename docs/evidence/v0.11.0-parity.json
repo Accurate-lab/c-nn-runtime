@@ -1,0 +1,16 @@
+{
+  "torch_version": "2.7.1+cpu",
+  "torch_checkpoint_sha256": "7397a576c85417a3cc0c0961356db5d581f79b6b95223ce47608b993b582a79b",
+  "c_checkpoint_sha256": "3e25c90f28ec84a470d84081a4b644a4ec3b8418e946eb5c78c1323bfc187354",
+  "c_logits_sha256": "b360b23a23990cb279d04b9b0c559941eecfd090e344d56c263585b17e567a61",
+  "samples": 10000,
+  "torch_correct": 9914,
+  "c_correct": 9914,
+  "torch_accuracy_percent": 99.14,
+  "c_accuracy_percent": 99.14,
+  "prediction_disagreements": 0,
+  "max_abs_logit_error": 9.5367431640625e-06,
+  "mean_abs_logit_error": 7.976372558005096e-07,
+  "max_rel_logit_error": 0.02112056314945221,
+  "allclose_atol_1e-4": true
+}
