@@ -20,4 +20,6 @@ __pycache__/
 
 # Data and run outputs are not source
 data/MNIST/raw/
+data/FASHION_MNIST/raw/
+bench/data/
 artifacts/runs/

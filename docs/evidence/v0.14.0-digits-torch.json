@@ -1,0 +1,16 @@
+{
+  "framework": "PyTorch 2.7.1+cpu",
+  "threads": 1,
+  "params": 4810,
+  "train": 1437,
+  "test": 360,
+  "epochs": 300,
+  "lr": 0.003,
+  "seconds": 0.21039949999249075,
+  "train_correct": 1435,
+  "train_accuracy_percent": 99.86082115518441,
+  "test_correct": 349,
+  "test_accuracy_percent": 96.94444444444444,
+  "test_loss": 0.08278486132621765,
+  "last_train_loss": 0.0248221717774868
+}

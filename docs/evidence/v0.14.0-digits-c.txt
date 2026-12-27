@@ -1,0 +1,1 @@
+﻿DIGITS_MLP_C params=4810 train=1437 test=360 epochs=300 lr=0.003 seconds=0.390448 train_acc=99.8608 test_acc=96.9444 test_loss=0.0827621 last_train_loss=0.0248299

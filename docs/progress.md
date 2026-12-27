@@ -249,3 +249,10 @@
 - **v0.13.1完整从零训练15轮再次通过**：144.564秒（2分24.6秒），退出码0，官方最终**9914/10000=99.14%，loss0.026413**；第1轮97.7833%恢复。最终epoch15 val_loss0.0286093/val_acc99.2%；验证最佳epoch14 val_acc99.2167%。最终模型独立重载仍9914/10000，SHA256 `abe2201d69049c2d61394a6b52e9047d516c0cfc18b6d21792899be3c9588504`。比v0.12的152.481s快约1.055×，准确率高1张；单seed不宣称普遍更准。
 - 证据`v0.13.1-training-history.csv`、`v0.13.1-reload-final.txt`、`v0.13.1-kernels-profile.txt`，权重`reference/cnn_v0131_final_epoch15.nnckpt`、`cnn_v0131_best_epoch14.nnckpt`。标签**`v0.13.1-trained`**为最终推荐版；旧`v0.13.0-perf`仅保留审计，不推荐使用。
 - 教训：同权前向+小尺寸单元测试不足以验收反向训练优化；必须跑真实训练检查学习曲线。MaxPool并行版本待补充中层形状梯度对照后再考虑。
+
+## v0.14.0 泛化对比实验（不改运行时算法）
+
+- 新增UCI digits MLP实验：64→64→10、4,810参数、同一导出初始权重、全批量Adam300轮；自研与PyTorch均训练1435/1437=99.8608%、测试349/360=96.9444%，分类结果一致。单线程自研0.3904s vs PyTorch0.2104s（约1.86×慢）；8线程0.2235 vs0.1390s（约1.61×慢）。注意初版bench误把x留零导致随机准确率，修复后仅采用正确结果，不把失败试跑当结果。
+- 通过Gitee官方渠道下载Fashion-MNIST：Gitee大文件要求登录/API截断，最终用官方AWS S3的HTTP端点成功；四文件MD5/大小/gzip/IDX结构/标签范围校验，兼容命名副本放`data/FASHION_MNIST/raw`。原下载被gitignore，来源记录`fashion-mnist-download.txt`。
+- 换数据集：同9节点CNN在Fashion-MNIST 15轮真实训练。自研v0.13.1 146.34秒、官方9014/10000=90.14%、loss0.269743；PyTorch 79.665秒、9040/10000=90.40%、loss0.267945。自研少26张(−0.26pp)、慢约1.84×；比MNIST的−1张/慢约1.8×量级一致。两边随数据集变难同步从约99%降到约90%，说明自研并非只适配MNIST特例。
+- 详细报告 [experiments_cross.md](experiments_cross.md)，脚本`bench/prepare_digits.py`、`bench/mlp_digits_train.cpp`、`bench/torch_digits_mlp.py`、`bench/torch_fashion_cnn.py`；证据`docs/evidence/v0.14.0-*`及`fashion_cnn_v0131_torch/`。运行时最终代码仍为v0.13.1-trained，无新算法/权重宣称；标签`v0.14.0-experiments`。

@@ -1,0 +1,16 @@
+{
+  "dataset": "sklearn UCI handwritten digits 8x8, 1797 samples; stratified 1437 train / 360 test, pixels /16",
+  "model": "FC(64->64)-ReLU-FC(64->10), 4810 parameters",
+  "init": "exact same float32 weights/bias exported by bench/prepare_digits.py; sklearn numpy RandomState(123)",
+  "optimizer": "Adam lr=0.003 beta1=0.9 beta2=0.999 eps=1e-7, full batch, 300 epochs",
+  "accuracy_both_runtimes": {
+    "train_correct": 1435, "train_total": 1437, "train_accuracy_percent": 99.86082115518441,
+    "test_correct": 349, "test_total": 360, "test_accuracy_percent": 96.94444444444444
+  },
+  "test_loss": {"self_c": 0.0827621, "torch_1_thread": 0.08278486132621765, "torch_8_threads": 0.08280813694000244},
+  "time_seconds_median_of_5": {
+    "self_c_1_thread": 0.390448, "torch_1_thread": 0.2103995, "ratio_self_over_torch_1": 1.8557,
+    "self_c_8_threads": 0.223507, "torch_8_threads": 0.1389945, "ratio_self_over_torch_8": 1.6079
+  },
+  "note": "Accuracy is identical, not merely close; losses differ only in last float rounding. Times are from repeated independent runs in the experiment transcript; original single-run self output is v0.14.0-digits-c.txt. Initial benchmark bug using zero x was fixed; failed run excluded."
+}

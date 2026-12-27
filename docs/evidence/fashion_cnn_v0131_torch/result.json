@@ -1,0 +1,13 @@
+{
+  "framework": "PyTorch 2.7.1+cpu",
+  "threads": 8,
+  "dataset": "Fashion-MNIST",
+  "seed": 42,
+  "params": 34826,
+  "epochs": 15,
+  "official_test_correct": 9040,
+  "official_test_total": 10000,
+  "official_test_accuracy_percent": 90.4,
+  "official_test_loss": 0.26794485597610473,
+  "seconds": 79.66505879999022
+}

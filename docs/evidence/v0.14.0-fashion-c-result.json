@@ -1,0 +1,15 @@
+{
+  "implementation": "self C runtime v0.13.1",
+  "dataset": "Fashion-MNIST",
+  "seed": 20261227,
+  "threads": 8,
+  "params": 34826,
+  "epochs": 15,
+  "official_test_correct": 9014,
+  "official_test_total": 10000,
+  "official_test_accuracy_percent": 90.14,
+  "official_test_loss": 0.269743,
+  "total_train_eval_seconds": 146.34,
+  "final_val_accuracy_percent": 90.70,
+  "note": "Observed from completed cnn_mnist_train run on data/FASHION_MNIST/raw; per-epoch history in v0.14.0-fashion-c-history.csv. Includes validation and final official evaluation."
+}

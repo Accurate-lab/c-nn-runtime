@@ -1,0 +1,16 @@
+﻿EPOCH_DONE 1 train_loss=0.695562 train_acc=74.96% val_loss=0.446122 val_acc=83.88% total_elapsed=5.142s
+EPOCH_DONE 2 train_loss=0.453096 train_acc=83.9% val_loss=0.381027 val_acc=86.33% total_elapsed=10.245s
+EPOCH_DONE 3 train_loss=0.40206 train_acc=85.58% val_loss=0.353814 val_acc=87.37% total_elapsed=15.345s
+EPOCH_DONE 4 train_loss=0.369228 train_acc=86.8% val_loss=0.330457 val_acc=87.88% total_elapsed=20.715s
+EPOCH_DONE 5 train_loss=0.347642 train_acc=87.49% val_loss=0.311469 val_acc=88.5% total_elapsed=26.033s
+EPOCH_DONE 6 train_loss=0.334971 train_acc=87.68% val_loss=0.298442 val_acc=89.03% total_elapsed=31.526s
+EPOCH_DONE 7 train_loss=0.318452 train_acc=88.53% val_loss=0.292497 val_acc=89.38% total_elapsed=36.896s
+EPOCH_DONE 8 train_loss=0.307409 train_acc=89% val_loss=0.282677 val_acc=89.52% total_elapsed=42.636s
+EPOCH_DONE 9 train_loss=0.300516 train_acc=89.02% val_loss=0.277428 val_acc=89.9% total_elapsed=48.119s
+EPOCH_DONE 10 train_loss=0.293372 train_acc=89.34% val_loss=0.276426 val_acc=89.53% total_elapsed=53.739s
+EPOCH_DONE 11 train_loss=0.288805 train_acc=89.58% val_loss=0.274285 val_acc=89.77% total_elapsed=58.844s
+EPOCH_DONE 12 train_loss=0.283387 train_acc=89.69% val_loss=0.272978 val_acc=89.72% total_elapsed=63.898s
+EPOCH_DONE 13 train_loss=0.2757 train_acc=89.86% val_loss=0.267793 val_acc=89.95% total_elapsed=68.979s
+EPOCH_DONE 14 train_loss=0.272466 train_acc=89.98% val_loss=0.259411 val_acc=90.52% total_elapsed=74.113s
+EPOCH_DONE 15 train_loss=0.268049 train_acc=90.29% val_loss=0.253306 val_acc=90.55% total_elapsed=79.167s
+COMPLETED {"framework": "PyTorch 2.7.1+cpu", "threads": 8, "dataset": "Fashion-MNIST", "seed": 42, "params": 34826, "epochs": 15, "official_test_correct": 9040, "official_test_total": 10000, "official_test_accuracy_percent": 90.4, "official_test_loss": 0.26794485597610473, "seconds": 79.66505879999022}

@@ -192,3 +192,7 @@ add_executable(profile_c_runtime bench/profile_c_runtime.cpp)
 target_link_libraries(profile_c_runtime PRIVATE cnnruntime_cpp)
 target_link_libraries(profile_c_runtime PRIVATE conv2d)
 add_dependencies(profile_c_runtime fc relu conv2d maxpool2d flatten dropout)
+
+add_executable(digits_mlp_bench bench/mlp_digits_train.cpp)
+target_link_libraries(digits_mlp_bench PRIVATE cnnruntime_cpp)
+add_dependencies(digits_mlp_bench fc relu)
