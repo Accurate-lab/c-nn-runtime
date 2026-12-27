@@ -1,0 +1,13 @@
+﻿XOR MLP 2 -> 8 (ReLU) -> 2, full-batch SGD lr=0.1000, epochs=4000
+epoch=   1 loss=0.765881
+epoch= 400 loss=0.047409
+epoch= 800 loss=0.017496
+epoch=1200 loss=0.010221
+epoch=1600 loss=0.007114
+epoch=2000 loss=0.005413
+epoch=2400 loss=0.004347
+epoch=2800 loss=0.003621
+epoch=3200 loss=0.003097
+epoch=3600 loss=0.002701
+epoch=4000 loss=0.002392
+final_loss=0.002392 predicted=[0,1,1,0] labels=[0,1,1,0] correct=4/4

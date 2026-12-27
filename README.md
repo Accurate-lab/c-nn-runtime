@@ -1,6 +1,6 @@
 # c-nn-runtime
 
-自研的轻量顺序神经网络训练/推理运行时。当前正在从零构建，实际状态以 `git tag`、测试日志和 `docs/progress.md` 为准。
+自研的轻量顺序神经网络训练/推理运行时。当前已打通 **FC/ReLU 显式前向、反向传播、Softmax 交叉熵与 SGD**，并通过 6 项 VS2026 测试；CNN 算子尚未实现，实际状态以 `git tag`、测试日志和 [docs/progress.md](docs/progress.md) 为准。
 
 ## 方案与工具链
 
@@ -9,7 +9,7 @@
 - 工具链：**Visual Studio 2026（MSVC v145）+ CMake 4.3 `Visual Studio 18 2026` 生成器，x64**。
 - 语言分层：C99 核心和算子内核 → 稳定 C ABI → C++20 薄外观层。
 
-## 构建
+## 构建（已实际执行）
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 18 2026" -A x64
@@ -17,6 +17,44 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-## 目前状态
+实际验证的编译器：Visual Studio 2026 / MSVC `14.51.36231`，CMake `4.3.1-msvc1` 的 `Visual Studio 18 2026` 生成器，Release x64。生成 `build/cnnruntime.slnx`、核心静态库、`fc.dll`、`relu.dll` 和示例/测试 exe，运行产物位于 `build/bin`。
 
-见 [docs/progress.md](docs/progress.md)。未通过测试的功能不会写入已完成列表。
+## 已实现并验证
+
+| 模块 | 实现 | 验证 |
+|---|---|---|
+| Arena | 32/64 字节对齐、容量溢出不移动 offset、mark/restore、reset | `test_arena` |
+| C ABI / 注册表 | C99 兼容头、版本化函数表、名称排序分配 code、相对配置目录加载 DLL、错误清理 | `test_registry`，包含错 ABI、缺符号、缺 DLL、重复名等失败路径 |
+| 算子 DLL | `fc.dll`（Xavier均匀初始化、W/b梯度）、`relu.dll` | `test_grad_check` 有限差分通过 |
+| 计算图 | 建图 push、freeze、重复前向、逆序 backward、梯度清零、训练模式；运行时分配各节点 grad_in 缓冲 | `test_graph` |
+| 训练 | 稳定 Softmax 交叉熵、SGD | `test_grad_check`；`mlp_xor` |
+| C++20 外观 | `cnn::Error`、`cnn::Runtime`、`cnn::Graph` RAII、`cnn::sgd_step` | `mlp_xor_cpp`，与纯 C 示例结果一致 |
+
+### XOR 实测
+
+`mlp_xor --config build/bin/registry.json`：2→8(ReLU)→2，Xavier 均匀初始化，全批量 SGD，学习率 0.1，4000 步：
+
+```text
+epoch=   1 loss=0.765881
+epoch= 800 loss=0.017496
+epoch=1600 loss=0.007114
+epoch=2400 loss=0.004347
+epoch=3200 loss=0.003097
+epoch=4000 loss=0.002392
+final_loss=0.002392 predicted=[0,1,1,0] labels=[0,1,1,0] correct=4/4
+```
+
+RAII 版本输出：`C++20 RAII facade: final_loss=0.00239169 predictions=0,1,1,0 correct=4/4 nodes=3`。
+
+运行示例（仓库根目录）：
+
+```powershell
+.\build\bin\mlp_xor.exe --config .\build\bin\registry.json
+.\build\bin\mlp_xor_cpp.exe .\build\bin\registry.json
+```
+
+注意：VS 多配置生成器在本机并行 MSBuild 时曾出现 CL 跟踪器瞬时错误，单个项目可正常编译；本轮验证使用 `--parallel 1`。后续应重测并行并记录，不把工具瞬时错误当代码错误。
+
+## 下一步
+
+当前最新标签 **`v0.3.0`**。下一步为 Adam、卷积/池化/Dropout 等 CNN 算子、PyTorch 权重导入与推理对齐。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。
