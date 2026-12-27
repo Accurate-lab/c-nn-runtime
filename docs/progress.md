@@ -230,3 +230,13 @@
 - 完整重训（同seed20261227、OMP8、15轮）：**152.481秒=2分32.5秒**，退出码0；比v0.9 333.717s快2.19×、比v0.7 551.913s快3.62×。最终epoch15官方**9913/10000=99.13%，loss0.0259712**；比v0.9少5张(−0.05pp)，loss略低。训练轨迹因FP舍入顺序变化，不宣称更准。最佳验证epoch14=99.2333%，best重载官方9911；final重载仍9913。
 - 可重复性：独立1轮训练OMP8两次和OMP4一次，最终权重SHA256完全相同`2764060f4d8643483e32470c0978bbc...`，epoch1指标相同（记录中仅秒数不同）。CTest完整重复10/10、testconv每线程配置20/20。详细报告 [reliability_v0.12.md](reliability_v0.12.md)。
 - 结论：功能/梯度/同权/确定性/压力通过；风险为单seed精度统计不足、AVX2无CPUID回退、未用ASan/TSan。标签**`v0.12.0-trained`**。
+
+## v0.13.0：dCol多位置寄存器点积 + MaxPool backward并行（未完整重训）
+
+- 分支`perf/v0.13-conv-maxpool-kernels`。
+- dCol：OC=64/32时一次处理4个空间位置q，8个`__m256`累加器（每q两组、每组覆盖8个OC）；每16个OC加载的2个权重向量由4个q共享，FMA后水平归约；其余q/OC走原标量路径。dCol约2.99→**2.03ms**（v0.12分项2.9907，20次中位），约1.47×。
+- MaxPool2d backward：stride2/kernel2的2×2窗口互不重叠，按(n,c)平面手动OpenMP分片；每线程只清零并写入自己的平面，用winner直接赋值替代全局memset+scatter+=。MaxPool1 backward约1.805→**0.76～0.95ms**（不同复测），约2倍。MaxPool2 backward约0.15ms。
+- Conv2 dW现有“8个k行共享dY向量、8个ymm累加器”保持，未找到更好块大小；本轮测得3.52～3.61ms（v0.12约3.59），无实质改善，不虚报。Conv2 forward尝试权重重排[oc,k]→[k,oc]后5.74ms无收益，已回退；最终复测forward约5.50ms（首次单次4.46ms可能受系统波动，不当作稳定提升）。
+- 最终profile反复独立运行：**整步20.30～20.90ms**（v0.12 23.23ms，约1.13×；原始79ms约3.8×），forward约9.5ms、backward约11.1～11.8ms。相对PyTorch 11.827ms仍慢约1.72倍。
+- 正确性：CTest13/13；Conv2 fixture/有限差分OMP1/2/4/8全过；同权推理0.6197s，9914/10000=99.14%，0预测分歧，max abs error9.5367e-6，mean7.976e-7，allclose1e-4通过。
+- **未重新完整训练**：最近完整训练仍是v0.12的152.481s/9913/99.13%。证据`docs/evidence/v0.13.0-*`，标签**`v0.13.0-perf`**。
