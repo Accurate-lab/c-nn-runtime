@@ -179,3 +179,17 @@ int NN_CALL nn_graph_capacity(const nn_graph_t* g) {
 size_t NN_CALL nn_graph_arena_bytes(const nn_graph_t* g) {
     return g ? g->grad_bytes : 0;
 }
+
+void* NN_CALL nn_graph_node_context(const nn_graph_t* g, int index) {
+    if (!g || index < 0 || index >= g->count) return NULL;
+    return g->nodes[index].ctx;
+}
+
+int NN_CALL nn_graph_node_get_params(const nn_graph_t* g, int index,
+                                    nn_param_view_t** params, int* count) {
+    nn_graph_node_t* n;
+    if (!g || index < 0 || index >= g->count || !params || !count) return NN_ERR_INVALID_ARGUMENT;
+    n = &g->nodes[index];
+    if (!valid_code(g, n->op_code) || !g->table[n->op_code].get_params) return NN_ERR_STATE;
+    return g->table[n->op_code].get_params(n->ctx, params, count);
+}
