@@ -207,3 +207,10 @@
 - 保存`best.nnckpt`为val最高epoch14，独立重载测官方9916/10000=99.16%（SHA-256 a705b990...）；`final.nnckpt`为epoch15，独立重载测得9918/10000=99.18%（SHA-256 ea827af0...）。报告主结果使用训练程序预先指定的最终轮模型9918，不拿val最佳替换为最终成绩。
 - 复制到`reference/cnn_v09_best_epoch14.nnckpt`、`cnn_v09_final_epoch15.nnckpt`；真实历史`docs/evidence/v0.9.0-training-history.csv`，汇总`v0.9.0-training.json`，重载`v0.9.0-reload-best.txt`、`v0.9.0-reload-final.txt`。
 - 标签升级为**`v0.9.0-trained`**（保留原`v0.9.0-perf`标签）。当前仍只有一个正式seed的多种子统计缺失；结果可靠但普遍优越性未证明。
+
+## v0.10.0：Conv2显式AVX2/FMA微内核
+
+- 分支`perf/v0.10-conv-avx2`。在`NN_AVX2`构建宏下加入`<immintrin.h>`：前向完整8×8 tile用8个`__m256`累加器，每个k一次`_mm256_loadu_ps`读8个空间im2col值，各通道`_mm256_set1_ps`广播权重并`_mm256_fmadd_ps`，最后`_mm256_storeu_ps`写回。尾部/非完整tile继续原标量安全路径，线程划分不变。
+- 20次中位（batch128,OMP8）：整步**33.61ms**（v0.9 46.39ms，约1.38×；v0.8 64.14ms约1.91×；原始79ms约2.35×）。Conv2 forward**18.167→6.1166ms（约2.97×）**；Conv2 backward本次10.221ms（前次9.211ms，属波动/未改该路径）；dW6.31ms、dCol3.07ms、col2im.70ms、db.076ms。现整步耗时更均衡，forward、backward各约12.98/20.68ms（其中其它层反向也占几ms）。
+- 10,000张官方推理：**0.874608秒**（v0.9约2.055秒，约2.35×），正确9914/10000、0预测分歧，max abs logit error3.62396e-5、mean2.3484e-6，allclose1e-4通过。CTest13/13，Conv2 fixture/有限差分及OMP线程1/2/4/8均过。
+- **未再次完整训练**：v0.9训练结果333.717s/99.18%仍是最后一次完整训练事实；按新步速推算v0.10训练可能约4分钟，但须实测才可声明。新版本仍依赖支持AVX2的x64 CPU。证据`docs/evidence/v0.10.0-*`，标签**`v0.10.0-perf`**。

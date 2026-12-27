@@ -12,6 +12,10 @@
 #  define NN_RESTRICT restrict
 #endif
 
+#if defined(NN_AVX2)
+#  include <immintrin.h>
+#endif
+
 #if defined(_WIN32)
 #  include <windows.h>
 static double profile_now_ms(void) {
@@ -222,6 +226,25 @@ NN_API int NN_CALL nn_conv2d_forward(void* opaque, const nn_tensor_t* in,
             if (oc_count > CONV_OC_BLOCK) oc_count = CONV_OC_BLOCK;
             s_count = spatial - ss;
             if (s_count > CONV_S_BLOCK) s_count = CONV_S_BLOCK;
+#if defined(NN_AVX2)
+            if (oc_count == CONV_OC_BLOCK && s_count == CONV_S_BLOCK) {
+                __m256 vacc[CONV_OC_BLOCK];
+                for (b = 0; b < CONV_OC_BLOCK; ++b) vacc[b] = _mm256_set1_ps(ctx->bias[oc0 + b]);
+                for (k = 0; k < K; ++k) {
+                    const float* col = ctx->col_cache + (size_t)k * P + (size_t)bn * spatial + ss;
+                    __m256 xv = _mm256_loadu_ps(col);
+                    for (b = 0; b < CONV_OC_BLOCK; ++b) {
+                        __m256 wv = _mm256_set1_ps(ctx->weight[(size_t)(oc0 + b) * K + k]);
+                        vacc[b] = _mm256_fmadd_ps(wv, xv, vacc[b]);
+                    }
+                }
+                for (b = 0; b < CONV_OC_BLOCK; ++b) {
+                    float* orow = out->data + ((size_t)bn * ctx->out_channels + oc0 + b) * spatial + ss;
+                    _mm256_storeu_ps(orow, vacc[b]);
+                }
+                continue;
+            }
+#endif
             for (b = 0; b < oc_count; ++b)
                 for (s = 0; s < s_count; ++s) acc[b * CONV_S_BLOCK + s] = ctx->bias[oc0 + b];
             for (k = 0; k < K; ++k) {
