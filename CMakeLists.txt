@@ -179,3 +179,7 @@ add_dependencies(cnn_mnist_eval fc relu conv2d maxpool2d flatten dropout)
 add_executable(cnn_mnist_train examples/cnn_mnist_train.cpp)
 target_link_libraries(cnn_mnist_train PRIVATE cnnruntime_cpp)
 add_dependencies(cnn_mnist_train fc relu conv2d maxpool2d flatten dropout)
+
+add_executable(profile_c_runtime bench/profile_c_runtime.cpp)
+target_link_libraries(profile_c_runtime PRIVATE cnnruntime_cpp)
+add_dependencies(profile_c_runtime fc relu conv2d maxpool2d flatten dropout)
