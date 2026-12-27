@@ -1,0 +1,3 @@
+﻿PASS conv2d forward/backward matches PyTorch fixture
+PASS conv2d numerical gradients: dX dW db
+ALL CONV2D TESTS PASSED

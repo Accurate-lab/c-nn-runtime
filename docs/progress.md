@@ -75,3 +75,18 @@
 - 与原版三次实测（训练集末尾5000平均96.2267%、约10.182秒）相比：新运行时同结构留出平均高约0.18个百分点、平均训练时间少约25.8%；差异来自随机初始化序列、编译/运行实现，不是新算法改变了MLP。
 - 新运行时在官方10,000张测试集的平均准确率为 **95.5833%**，比留出集低约0.823个百分点，说明只看末尾5000张会偏乐观；PyTorch CNN的官方99.14%仍是当前显著更高的正式基线，二者训练配方/预算不同，不能直接当作同条件提升。
 - CTest现有9项回归全部通过。标签 **`v0.4.1`**。下一步仍为 M5 CNN算子。
+
+## M5 进行中：Conv2d 已完成（`v0.5.0-conv2d`）
+
+- 分支 `feat/conv2d`；源码 `ops/conv2d/conv2d.c`，生成 `build/bin/conv2d.dll` 并已登记到 `config/registry.json`。
+- 算子 ABI 与前向/反向：NCHW float32，valid卷积，kernel=3、stride=1、pad=0；权重形状 `[Cout,Cin,3,3]`，参数视图 `weight`、`bias` 及对应梯度。
+- `init`：attrs `[Cin,Cout,K]`，仅支持K=3；Xavier均匀 fan_in=Cin×9、fan_out=Cout×9；偏置0；独立缓存 `last_x` 及上次前向的N/H/W/OH/OW。
+- `forward`：要求4维输入/输出并严格检查通道和输出shape；输出 `[N,Cout,H-2,W-2]`。
+- `backward`：计算并**累加** dW/db，清零 `grad_in` 后累加 dX；数据布局严格NCHW。
+- `test_conv2d`：
+  - 固定 fixture：N=1,Cin=2,Cout=2,H=W=4,K=3，输入0.1..3.2、权重-1.7..1.7、bias=[0.25,-0.5]、上游梯度0.1..0.8；输出8个数、dX 32个数、dW 36个数、db 2个数与 `torch.nn.functional.conv2d` 结果对照，容差2e-5，通过。
+  - 以上述目标函数中心差分检查全部 dX/dW/db，步长1e-3，容差相对3e-3，通过。
+  - 错误通道/输出shape返回 `NN_ERR_SHAPE`。
+- 注册表现在3个算子，按名称排序为 `conv2d(0), fc(1), relu(2)`；`test_registry` 更新排序断言后正常。
+- VS2026 Release x64 重建成功；CTest **10/10通过**（新增 `conv2d`），其余9项回归全过。日志 `docs/evidence/v0.5.0-conv2d-ctest.txt`。
+- 还没有 `maxpool2d/flatten/dropout`，没有完整CNN图，也没有性能优化；下一步继续这些算子。
