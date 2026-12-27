@@ -1,0 +1,31 @@
+﻿Test project C:/Users/24079/Desktop/大数据实训/c-nn-runtime/build
+      Start  1: arena
+ 1/13 Test  #1: arena ............................   Passed    0.01 sec
+      Start  2: registry
+ 2/13 Test  #2: registry .........................   Passed    0.01 sec
+      Start  3: grad_check
+ 3/13 Test  #3: grad_check .......................   Passed    0.01 sec
+      Start  4: graph
+ 4/13 Test  #4: graph ............................   Passed    0.01 sec
+      Start  5: xor_training
+ 5/13 Test  #5: xor_training .....................   Passed    0.03 sec
+      Start  6: cpp_facade_xor
+ 6/13 Test  #6: cpp_facade_xor ...................   Passed    0.03 sec
+      Start  7: adam
+ 7/13 Test  #7: adam .............................   Passed    0.01 sec
+      Start  8: xor_adam
+ 8/13 Test  #8: xor_adam .........................   Passed    0.03 sec
+      Start  9: checkpoint
+ 9/13 Test  #9: checkpoint .......................   Passed    0.01 sec
+      Start 10: conv2d
+10/13 Test #10: conv2d ...........................   Passed    0.01 sec
+      Start 11: maxpool2d
+11/13 Test #11: maxpool2d ........................   Passed    0.01 sec
+      Start 12: flatten
+12/13 Test #12: flatten ..........................   Passed    0.01 sec
+      Start 13: dropout
+13/13 Test #13: dropout ..........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 13
+
+Total Test time (real) =   0.22 sec

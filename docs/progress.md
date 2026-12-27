@@ -256,3 +256,11 @@
 - 通过Gitee官方渠道下载Fashion-MNIST：Gitee大文件要求登录/API截断，最终用官方AWS S3的HTTP端点成功；四文件MD5/大小/gzip/IDX结构/标签范围校验，兼容命名副本放`data/FASHION_MNIST/raw`。原下载被gitignore，来源记录`fashion-mnist-download.txt`。
 - 换数据集：同9节点CNN在Fashion-MNIST 15轮真实训练。自研v0.13.1 146.34秒、官方9014/10000=90.14%、loss0.269743；PyTorch 79.665秒、9040/10000=90.40%、loss0.267945。自研少26张(−0.26pp)、慢约1.84×；比MNIST的−1张/慢约1.8×量级一致。两边随数据集变难同步从约99%降到约90%，说明自研并非只适配MNIST特例。
 - 详细报告 [experiments_cross.md](experiments_cross.md)，脚本`bench/prepare_digits.py`、`bench/mlp_digits_train.cpp`、`bench/torch_digits_mlp.py`、`bench/torch_fashion_cnn.py`；证据`docs/evidence/v0.14.0-*`及`fashion_cnn_v0131_torch/`。运行时最终代码仍为v0.13.1-trained，无新算法/权重宣称；标签`v0.14.0-experiments`。
+
+## v0.14.1：代码清理（无算法变更）
+
+- 修复最后两处编译警告：Dropout反向局部向量`g`重命名`gv`避免遮蔽参数；FC backward的标量路径索引`i`只在`#else`分支声明，AVX路径不再带未使用变量。FC forward的`i`保持正确声明。
+- 删除Conv2d上下文从未读取的`kernel`字段及其赋值；删除im2col中未使用的局部K和`(void)K`；修正Conv2向前向内核过时的4×16注释为实际8×8；训练示例过时的“Naive/unoptimized”说明更新，默认输出目录从`cnn_train_naive`改为`cnn_train`，CLI选项和训练数值逻辑不变；CMake project版本更新为0.13.1。
+- README重写为最终交付入口：当前最终成绩、其他模型/数据集对比、优化/可靠性摘要、构建运行、目录和限制集中说明；历史细节仍在progress/performance/experiments文档，避免顶部互相矛盾的旧状态。
+- 干净Release全量重建：**0警告、0错误**；CTest13/13；用v0.13.1最终权重重新推理仍9914/10000、forward约0.603s。证据`v0.14.1-cleanup-*`。未删除训练权重、原始证据或用户数据。
+- 标签**`v0.14.1-cleanup`**；最终可运行版本仍为`v0.13.1-trained`。

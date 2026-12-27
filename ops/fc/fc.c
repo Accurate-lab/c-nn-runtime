@@ -101,7 +101,7 @@ NN_API int NN_CALL nn_fc_forward(void* opaque, const nn_tensor_t* in,
 NN_API int NN_CALL nn_fc_backward(void* opaque, const nn_tensor_t* grad_out,
                                   nn_tensor_t* grad_in, nn_graph_t* g) {
     fc_ctx_t* ctx = (fc_ctx_t*)opaque;
-    int n, j, i, batch;
+    int n, j, batch;
     (void)g;
     if (!ctx || !grad_out || !grad_out->data || !ctx->last_x || !ctx->last_batch) return NN_ERR_STATE;
     batch = ctx->last_batch;
@@ -162,6 +162,7 @@ NN_API int NN_CALL nn_fc_backward(void* opaque, const nn_tensor_t* grad_out,
         }
     }
 #else
+    int i;
     for (n = 0; n < batch; ++n) {
         const float* x = ctx->last_x + (size_t)n * (size_t)ctx->in_dim;
         const float* dy = grad_out->data + (size_t)n * (size_t)ctx->out_dim;

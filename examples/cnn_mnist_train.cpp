@@ -1,6 +1,7 @@
-/* Naive (unoptimized Conv2d) from-scratch training of the MNIST CNN.
-   Same architecture/recipe as the PyTorch reference: 54000 train, 6000 val,
-   Adam lr=.001 eps=1e-7, batch=128, 15 epochs. CPU single-thread kernels. */
+/* From-scratch training of the MNIST CNN with the optimized C runtime.
+   Architecture/recipe: 54000 train, 6000 validation, Adam lr=.001 eps=1e-7,
+   batch=128, 15 epochs. The data-directory argument also accepts another IDX
+   dataset with the same 28x28 shape and class count (e.g. Fashion-MNIST). */
 #include "cnn/runtime.hpp"
 #include "nn/nn_loss.h"
 
@@ -26,7 +27,7 @@ static nn_tensor_t t2(std::vector<float>& v,int d0,int d1){return nn_tensor_make
 static nn_tensor_t t4(std::vector<float>& v,int d0,int d1,int d2,int d3){return nn_tensor_make(v.data(),4,d0,d1,d2,d3);}
 
 int main(int argc,char** argv){
-    std::filesystem::path registry="registry.json", data_dir="data/MNIST/raw", out_dir="build/artifacts/cnn_train_naive";
+    std::filesystem::path registry="registry.json", data_dir="data/MNIST/raw", out_dir="build/artifacts/cnn_train";
     int epochs=15; double max_seconds=570.0;
     for(int i=1;i<argc;++i){std::string a=argv[i];if(a=="--registry"&&i+1<argc)registry=argv[++i];else if(a=="--data-dir"&&i+1<argc)data_dir=argv[++i];else if(a=="--out-dir"&&i+1<argc)out_dir=argv[++i];else if(a=="--epochs"&&i+1<argc)epochs=std::stoi(argv[++i]);else if(a=="--max-seconds"&&i+1<argc)max_seconds=std::stod(argv[++i]);else{std::cerr<<"usage: cnn_mnist_train [--registry FILE] [--data-dir DIR] [--out-dir DIR] [--epochs N] [--max-seconds S]\n";return 2;}}
     constexpr int B=128,IN_C=1,H=28,W=28,C1=32,H1=26,W1=26,P1C=32,P1H=13,P1W=13,C2=64,H2=11,W2=11,P2C=64,P2H=5,P2W=5,F=1600,K=10;

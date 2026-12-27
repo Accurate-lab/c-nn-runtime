@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(cnnruntime VERSION 0.1.0 LANGUAGES C CXX)
+project(cnnruntime VERSION 0.13.1 LANGUAGES C CXX)
 find_package(OpenMP)
 
 set(CMAKE_C_STANDARD 99)

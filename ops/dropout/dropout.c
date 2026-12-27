@@ -87,8 +87,8 @@ NN_API int NN_CALL nn_dropout_backward(void* opaque, const nn_tensor_t* grad_out
                 __m128i bytes = _mm_loadl_epi64((const __m128i*)(ctx->mask + i));
                 __m256 mf = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(bytes));
                 __m256 keep = _mm256_cmp_ps(mf, zero, _CMP_GT_OQ);
-                __m256 g = _mm256_mul_ps(_mm256_loadu_ps(grad_out->data + i), two);
-                _mm256_storeu_ps(grad_in->data + i, _mm256_and_ps(g, keep));
+                __m256 gv = _mm256_mul_ps(_mm256_loadu_ps(grad_out->data + i), two);
+                _mm256_storeu_ps(grad_in->data + i, _mm256_and_ps(gv, keep));
             }
         }
 #else

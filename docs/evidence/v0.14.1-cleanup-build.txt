@@ -1,0 +1,7 @@
+Cleanup verification (2026-12-28)
+Command: cmake --build build --config Release --clean-first --parallel 1
+Result: build exit 0; compiler warnings: 0; errors: 0.
+CTest: 13/13 passed (v0.14.1-cleanup-ctest.txt).
+Final checkpoint reload: OFFICIAL_TEST correct=9914/10000 accuracy=99.14% (v0.14.1-cleanup-smoke.txt).
+Removed unused Conv2 context field, dead im2col local, two compiler warnings; updated stale comments/default output directory; README rewritten as final delivery entry.
+No arithmetic, graph contract, checkpoint format, or CLI option behavior changed.

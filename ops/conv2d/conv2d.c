@@ -70,7 +70,6 @@ typedef struct conv2d_ctx {
     nn_op_context_t base;
     int in_channels;
     int out_channels;
-    int kernel;
     float* weight;       /* [out_channels, in_channels, 3, 3] */
     float* bias;         /* [out_channels] */
     float* grad_weight;
@@ -128,7 +127,6 @@ NN_API int NN_CALL nn_conv2d_init(void** out_ctx, const nn_op_init_desc_t* desc)
     ctx->base.op_code = desc->op_code;
     ctx->in_channels = in_c;
     ctx->out_channels = out_c;
-    ctx->kernel = CONV_K;
     w_count = (size_t)out_c * (size_t)in_c * CONV_KK;
     b_count = (size_t)out_c;
     ctx->weight = (float*)calloc(w_count, sizeof(float));
@@ -159,7 +157,6 @@ NN_API int NN_CALL nn_conv2d_init(void** out_ctx, const nn_op_init_desc_t* desc)
 
 /* im2col writes K rows, each row contiguous over all P output positions. */
 static void im2col_transposed(const conv2d_ctx_t* ctx, int batch, int h, int w, int oh, int ow) {
-    const int K = ctx->in_channels * CONV_KK;
     const int spatial = oh * ow;
     const size_t P = (size_t)batch * (size_t)spatial;
     const size_t HW = (size_t)h * (size_t)w;
@@ -186,7 +183,6 @@ static void im2col_transposed(const conv2d_ctx_t* ctx, int batch, int h, int w, 
           }
         }
     }
-    (void)K;
 }
 
 NN_API int NN_CALL nn_conv2d_forward(void* opaque, const nn_tensor_t* in,
@@ -216,8 +212,8 @@ NN_API int NN_CALL nn_conv2d_forward(void* opaque, const nn_tensor_t* in,
     ctx->last_batch = batch; ctx->last_h = h; ctx->last_w = w; ctx->last_oh = oh; ctx->last_ow = ow;
     im2col_transposed(ctx, batch, h, w, oh, ow);
 
-    /* Register-blocked GEMM: one 4x16 output tile is accumulated for a fixed
-       sample. Each im2col element loaded is reused by four output channels. */
+    /* AVX2 register-blocked GEMM: one 8x8 output tile is accumulated for a
+       fixed sample. Each im2col element loaded is reused by eight channels. */
     oc_blocks = (ctx->out_channels + CONV_OC_BLOCK - 1) / CONV_OC_BLOCK;
     s_tiles = (spatial + CONV_S_BLOCK - 1) / CONV_S_BLOCK;
     jobs = batch * oc_blocks * s_tiles;
