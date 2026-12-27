@@ -62,6 +62,12 @@ endif()
 add_nn_operator(maxpool2d ops/maxpool2d/maxpool2d.c)
 add_nn_operator(flatten ops/flatten/flatten.c)
 add_nn_operator(dropout ops/dropout/dropout.c)
+if(MSVC)
+    foreach(_op fc relu maxpool2d flatten dropout)
+        target_compile_options(${_op} PRIVATE /arch:AVX2 /fp:fast)
+        target_compile_definitions(${_op} PRIVATE NN_AVX2=1)
+    endforeach()
+endif()
 add_custom_command(TARGET fc POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/config/registry.json"

@@ -49,6 +49,17 @@ void NN_CALL nn_conv2d_profile_read(double milliseconds[4], unsigned long long* 
     if (calls) *calls = g_conv_profile_calls;
 }
 
+#if defined(NN_AVX2)
+static float horizontal_sum_avx2(__m256 v) {
+    __m128 lo = _mm256_castps256_ps128(v);
+    __m128 hi = _mm256_extractf128_ps(v, 1);
+    __m128 s = _mm_add_ps(lo, hi);
+    s = _mm_hadd_ps(s, s);
+    s = _mm_hadd_ps(s, s);
+    return _mm_cvtss_f32(s);
+}
+#endif
+
 #define CONV_K 3
 #define CONV_KK (CONV_K * CONV_K)
 #define CONV_OC_BLOCK 8
@@ -313,12 +324,41 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
         for (nn = 0; nn < batch; ++nn) {
             const float* NN_RESTRICT dy = grad_out->data + ((size_t)nn * ctx->out_channels + occ) * spatial;
             const size_t pn = (size_t)nn * spatial;
+#if defined(NN_AVX2)
+            /* Eight k rows share one dY vector load; each FMA drives one row. */
+            for (kk = 0; kk + 8 <= K; kk += 8) {
+                const float* NN_RESTRICT cp[8];
+                __m256 acc[8];
+                int r;
+                for (r = 0; r < 8; ++r) {
+                    cp[r] = ctx->col_cache + (size_t)(kk + r) * P + pn;
+                    acc[r] = _mm256_setzero_ps();
+                }
+                for (ss = 0; ss + 8 <= spatial; ss += 8) {
+                    __m256 dyv = _mm256_loadu_ps(dy + ss);
+                    for (r = 0; r < 8; ++r) acc[r] = _mm256_fmadd_ps(_mm256_loadu_ps(cp[r] + ss), dyv, acc[r]);
+                }
+                for (r = 0; r < 8; ++r) {
+                    float sum = horizontal_sum_avx2(acc[r]);
+                    int st;
+                    for (st = ss; st < spatial; ++st) sum += dy[st] * cp[r][st];
+                    dwrow[kk + r] += sum;
+                }
+            }
+            for (; kk < K; ++kk) {
+                const float* NN_RESTRICT col = ctx->col_cache + (size_t)kk * P + pn;
+                float sum = 0.0f;
+                for (ss = 0; ss < spatial; ++ss) sum += dy[ss] * col[ss];
+                dwrow[kk] += sum;
+            }
+#else
             for (kk = 0; kk < K; ++kk) {
                 const float* NN_RESTRICT col = ctx->col_cache + (size_t)kk * P + pn;
                 float sum = 0.0f;
                 for (ss = 0; ss < spatial; ++ss) sum += dy[ss] * col[ss];
                 dwrow[kk] += sum;
             }
+#endif
         }
         }
     }

@@ -1,0 +1,3 @@
+﻿Graph nodes=9 | params=34826 | batch=100 | checkpoint=.\reference\cnn_baseline.nnckpt
+OFFICIAL_TEST correct=9914/10000 accuracy=99.14%
+FORWARD_SECONDS=0.668423 AVG_MS_PER_IMAGE=0.0668423
