@@ -176,3 +176,9 @@
 - 正确性：CTest13/13；`test_conv2d`在1/2/4/8线程全过，PyTorch fixture与有限差分通过。同权推理仍9914/10000=99.14%，预测分歧0，max abs logit error 3.62396e-5，仍小于1e-4（旧版3.4332e-5，略增符合FP-fast舍入变化）。10k前向约3.013→2.042秒。
 - **未完成**：本轮没有重跑15轮从零训练，因此v0.7.0的99.18%是旧优化级别结果，不冒充v0.8.0重训结果；下一步如认可可重训（按batch提速推算约需7～8分钟，需实测）。也未实现dW/dCol的显式寄存器分块，仍为后续优化点。
 - 证据`docs/evidence/v0.8.0-*`。标签`v0.8.0-perf`。
+
+## v0.9 探索：dCol K块失败并回退，main保持v0.8.0
+
+- 在分支`perf/v0.9-conv-dcol-blocking`尝试dCol一次算4或8个k行复用dY。正确性通过但整步65.47/66.10ms均慢于v0.8的64.14ms，Conv2 backward27.70/27.64ms也慢于25.924ms。
+- 按“只有实测提升且正确性通过才保留”的原则全部回退，源码恢复main/v0.8.0，无新性能标签。详情 [optimization_experiments.md](optimization_experiments.md)。
+- 结论：接下来应拆解dW/dCol/col2im的各自耗时，并考虑真正手写AVX2/FMA微内核；不要保留负收益的复杂度。
