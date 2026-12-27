@@ -122,3 +122,7 @@ if(MSVC)
     set_target_properties(mlp_xor_cpp PROPERTIES
         VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:mlp_xor_cpp>")
 endif()
+
+add_executable(mlp_mnist examples/mlp_mnist.cpp)
+target_link_libraries(mlp_mnist PRIVATE cnnruntime_cpp)
+add_dependencies(mlp_mnist fc relu)

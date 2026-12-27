@@ -56,6 +56,25 @@ Adam 模式：
 # correct=4/4 nodes=3
 ```
 
+### 用新运行时复测原版 MLP 结构
+
+新增 `mlp_mnist` 示例（[examples/mlp_mnist.cpp](examples/mlp_mnist.cpp)）：**784 → 114(ReLU) → 10**，90,640 个参数，U(-0.01,0.01) 初始化、偏置0.1，逐样本 SGD lr=0.01，一次遍历前55,000张，再在训练集末尾5,000张留出和官方10,000张测试集评估。固定3个不同随机种子，结果如下：
+
+| 种子 | 训练55,000步（秒） | 留出5,000正确 | 留出准确率 | 官方测试10,000正确 | 官方准确率 |
+|---:|---:|---:|---:|---:|---:|
+| 20261227 | 7.586 | 4,823 | 96.46% | 9,567 | 95.67% |
+| 42 | 7.498 | 4,825 | 96.50% | 9,571 | 95.71% |
+| 2025 | 7.571 | 4,813 | 96.26% | 9,537 | 95.37% |
+| **平均** | **7.552** | **4,820.33** | **96.407%** | **9,558.33** | **95.583%** |
+
+留出评估另耗时平均0.153秒/5,000张。新运行时平均训练耗时约比原版10.182秒少25.8%（快约1.35倍），留出平均高约0.18个百分点；但这是不同随机初始化序列下的同分布、同结构比较。官方测试比末尾留出低约0.82个百分点，说明原版只看末尾5,000张偏乐观，也说明新库可以跑真实MNIST MLP，尚未到CNN。
+
+运行（仓库根目录，数据需解压到被Git忽略的 `data/MNIST/raw`）：
+
+```powershell
+.\build\bin\mlp_mnist.exe --registry .\build\bin\registry.json --data-dir .\data\MNIST\raw
+```
+
 在 Visual Studio 2026 中可将 `mlp_xor_cpp` 设为启动项目后按 Ctrl+F5；CMake 已为两个示例设置 `VS_DEBUGGER_WORKING_DIRECTORY=$<TARGET_FILE_DIR:...>`，使调试器在 `registry.json`、算子 DLL 所在目录启动。若修改 `CMakeLists.txt` 后 VS 尚未自动重配，执行一次 `cmake --build build --config Release --parallel 1` 后重试。
 
 运行示例（仓库根目录）：
@@ -69,4 +88,4 @@ Adam 模式：
 
 ## 下一步
 
-当前最新标签 **`v0.4.0`**。下一步为 `conv2d`、`maxpool2d`、`flatten`、`dropout` 等 CNN 算子、PyTorch 权重导入与推理对齐。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。
+当前最新标签 **`v0.4.1`**。下一步为 `conv2d`、`maxpool2d`、`flatten`、`dropout` 等 CNN 算子、PyTorch 权重导入与推理对齐。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。
