@@ -1,0 +1,12 @@
+Experiment: attempts to train the full CNN from scratch with the naive single-thread kernels.
+Command: cnn_mnist_train.exe --registry build\bin\registry.json --data-dir .\data\MNIST\raw --out-dir .\build\artifacts\cnn_train_naive --epochs 15 --max-seconds 570
+Toolchain: VS2026 / MSVC 14.51 Release x64. CPU kernels, no OpenMP convolution optimization.
+
+Observed console output (real-time polling):
+NAIVE CNN TRAIN nodes=9 params=34826 batch=128 epochs=15 max_seconds=570
+EPOCH 1 batch 1/422 elapsed=0.391211s train_sec_per_batch=0.391211 projected_epoch=165.091s projected_remaining_15=2476.36s
+EPOCH 1 batch 10/422 elapsed=3.54517s train_sec_per_batch=0.354517 projected_epoch=149.606s projected_remaining_15=2244.09s
+EPOCH 1 batch 50/422 elapsed=17.6021s train_sec_per_batch=0.352043 projected_epoch=148.562s projected_remaining_15=2228.43s
+
+Decision: user allowed at most 10 minutes and asked to stop if too slow. At latest observation projected 15 epochs = 2228.43 s (~37.1 min) for training batches alone; projected one epoch = 148.56 s. Job was killed at about 00:29 local, within roughly half a minute of training start; no epoch completed.
+Result: INCOMPLETE, stopped by budget. No trained weights, no validation/test accuracy claimed. history.csv was empty because it was written only after epoch end.
