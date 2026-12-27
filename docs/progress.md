@@ -21,3 +21,10 @@
 - 梯度校验：FC 的权重/偏置解析梯度与中心有限差分一致；ReLU backward 正确；Softmax-CE logits 梯度有限差分一致且极端 logits `[1000,-1000,0]` 数值稳定。
 - 两个 XOR 示例均退出码 0，预测 `[0,1,1,0]`，与标签完全一致。
 - 尚未做：Adam、通用权重序列化、conv2d/maxpool2d/flatten/dropout、PyTorch 对齐、完整 CNN 训练。
+
+## v0.3.1：VS2026 Ctrl+F5 工作目录修复
+
+- 现象：在 VS2026 直接运行 `mlp_xor_cpp` 报 `nn_runtime_load failed (code -8)`；-8 是 `NN_ERR_IO`，即当前目录找不到默认 `registry.json`。
+- 原因：命令行/CTest 在 `build/bin` 运行，但生成的 VS 调试配置默认工作目录不是该目录。
+- 修复：在 `CMakeLists.txt` 为 `mlp_xor`、`mlp_xor_cpp` 设置 `VS_DEBUGGER_WORKING_DIRECTORY=$<TARGET_FILE_DIR:...>`；重新生成后 `.vcxproj` 的 Release x64 `LocalDebuggerWorkingDirectory` 指向 `build/bin`。
+- 复验：从 `build/bin` 不带参数运行 C++ 示例，退出码 0、输出 `correct=4/4 nodes=3`；纯 C 示例退出码 0；CTest 6/6 通过。标签 `v0.3.1`。
