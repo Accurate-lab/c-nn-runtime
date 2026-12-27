@@ -55,7 +55,7 @@ int main(int argc,char** argv){
         cnn::check(flat.forward(lf,&tp2,&tfl,g.native()),"flatten fwd");cnn::check(drop.forward(ld,&tfl,&tdr,g.native()),"dropout fwd");cnn::check(fc.forward(ll,&tdr,&tlogits,g.native()),"fc fwd");
         g.freeze();g.training(true);
         cnn::Adam adam(g,0.001f,0.9f,0.999f,1e-7f);
-        std::cout<<"NAIVE CNN TRAIN nodes="<<g.node_count()<<" params=34826 batch="<<B<<" epochs="<<epochs<<" max_seconds="<<max_seconds<<"\n"<<std::endl;
+        std::cout<<"CNN TRAIN (optimized Conv2d: im2col+OpenMP) nodes="<<g.node_count()<<" params=34826 batch="<<B<<" epochs="<<epochs<<" max_seconds="<<max_seconds<<"\n"<<std::endl;
         std::ofstream csv(out_dir/"history.csv");csv<<"epoch,train_loss,train_accuracy,val_loss,val_accuracy,seconds\n";
         auto program_start=std::chrono::steady_clock::now();
         auto check_deadline=[&](){double e=std::chrono::duration<double>(std::chrono::steady_clock::now()-program_start).count();return e;};

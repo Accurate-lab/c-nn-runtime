@@ -1,0 +1,3 @@
+﻿Graph nodes=9 | params=34826 | batch=100 | checkpoint=.\reference\cnn_self_trained_seed20261227.nnckpt
+OFFICIAL_TEST correct=9918/10000 accuracy=99.18%
+FORWARD_SECONDS=2.65044 AVG_MS_PER_IMAGE=0.265044

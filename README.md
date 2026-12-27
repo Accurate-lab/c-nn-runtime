@@ -1,6 +1,6 @@
 # c-nn-runtime
 
-自研的轻量顺序神经网络训练/推理运行时。当前已实现 **FC、ReLU、Conv2d、MaxPool2d、Flatten、Dropout 六个算子**，并打通反向传播、Softmax 交叉熵、SGD、Adam 与权重保存/加载；通过 13 项 VS2026 测试。**九节点完整 CNN 已加载 PyTorch 权重并在官方 MNIST 10,000 张上复现 99.14% 与全部预测**；尚未完成卷积优化和从零训练。实际状态以 `git tag`、测试日志和 [docs/progress.md](docs/progress.md) 为准。
+自研的轻量顺序神经网络训练/推理运行时。已实现 **FC、ReLU、Conv2d、MaxPool2d、Flatten、Dropout 六个算子**，打通反向传播、Softmax 交叉熵、SGD、Adam、权重存取；通过 13 项 VS2026 测试。**优化后的自研库已从随机初始化完整训练15轮，在官方 MNIST 10,000 张上得到 99.18%（9,918正确）**。同权推理也与 PyTorch 完全对齐（99.14%，0预测分歧）。实际状态以 `git tag`、测试日志和 [docs/progress.md](docs/progress.md) 为准。
 
 ## 方案与工具链
 
@@ -124,4 +124,11 @@ python tools\cnn_parity.py compare --c-logits .\build\artifacts\c_logits.bin --r
 
 ## 下一步
 
-当前最新标签 **`v0.6.0`**：整网同权重推理与 PyTorch 对齐，99.14% 和全部预测一致。下一步是 v0.7 卷积优化（im2col+SGEMM、OpenMP）与从零训练对比。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。
+### v0.7.0：优化的 Conv2d 与首次完整从零训练
+
+- Conv2d 从七重朴素循环改为 **转置 im2col + 连续矩阵乘 + OpenMP 并行（8线程）+ MSVC `/arch:AVX2`**；每层缓存工作区由arena式持久缓冲复用（实际位于conv ctx），不再每批分配。
+- 同权推理校验仍为9,914/10,000、0预测分歧、最大logit绝对误差3.4332e-5；优化前10k前向7.997秒，优化后约3.013秒，约2.65倍。
+- 朴素训练实测0.352秒/batch，投影15轮约37分钟而止损；优化训练稳定在约0.085秒/batch（约4.1倍），完整15轮+每轮验证在 **551.913秒（约9分12秒）** 完成，低于10分钟上限。
+- 最终模型：官方测试正确 **9,918/10,000，准确率99.18%，loss 0.0264816**；第15轮训练损失0.0346324/准确率98.9019%，验证损失0.0291578/准确率99.2333%。模型`reference/cnn_self_trained_seed20261227.nnckpt`独立重新加载复测同为9,918。该单次结果比PyTorch复现的9,914多4张（+0.04pp），属于合理初始化波动，不能宣称普遍更强。PyTorch CPU训练80.99秒，自研当前约551.9秒（约6.8倍慢），但已满足10分钟预算。
+- 训练逐轮日志：[docs/evidence/v0.7.0-history.csv](docs/evidence/v0.7.0-history.csv)；汇总：[v0.7.0-training.json](docs/evidence/v0.7.0-training.json)；重新加载复测：[v0.7.0-reload-best-eval.txt](docs/evidence/v0.7.0-reload-best-eval.txt)。
+- 当前最新标签 **`v0.7.0`**。下一步为独立发布整理：文档/可复现性核对/最终版本说明。未通过测试的功能不会写入已完成列表。

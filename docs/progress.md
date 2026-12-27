@@ -137,3 +137,24 @@
 - 据此投影：每轮训练块约 **148.6秒**，15轮训练块约 **2228秒≈37分钟**，尚未包含每轮验证约数十秒及开销。用户限定最多10分钟、太慢即停，因此立即终止后台训练进程。
 - **结果：没有完成任何一轮，没有保存模型权重，没有验证/测试准确率；不能声称训练成功或模型收敛。** 仅有真实速度基准。日志：`docs/evidence/v0.6.1-naive-train-speed.txt`。
 - 这验证了v0.7优化必要性；下一步应先优化卷积+OpenMP并重新基准，再决定10分钟内能跑到什么程度。标签 `v0.6.1-benchmark` 只代表可重复测速的训练脚手架，不代表训练完成。
+
+## v0.7.0：im2col+SGEMM、OpenMP 优化并完成首次从零训练
+
+- 分支 `perf/conv-im2col-openmp`。`ops/conv2d/conv2d.c` 完全替换为：转置im2col（K×P布局，K=Cin×3×3，P=N×OH×OW）；前向每个(oc,n)对空间维连续累加 W[oc,k]*col[k,p]；反向用同一缓存算dW，再由dW公式旁路dCol=Wᵀdy并col2im累加dX，db对dy求和。前向/反向工作区在ctx缓存，初始化之外按需扩容后复用。
+- OpenMP：`find_package(OpenMP)`，MSVC OpenMP2.0。尝试经典`omp parallel for private(...)`在MSVC运行时出现崩溃，最终改用`#pragma omp parallel`与`omp_get_thread_num/get_num_threads`，所有循环/临时变量在每个线程块内声明或手动分片，避免shared race。前向按(oc,n)任务，im2col按n，dW按oc，dCol按k，col2im按n；dW无跨线程写同一个梯度元素，col2im每线程只写自己的dX[n]。`dll_loader.c` Windows端不再`FreeLibrary`已用OpenMP的DLL（进程退出统一回收），因为卸载带vcomp工作线程的DLL会崩溃；这是当前已知资源生命周期权衡，Linux分支保留dlclose。
+- 编译优化：对conv2d加MSVC `/arch:AVX2`（本机支持）；浮点仍默认精确模型。回归：`test_conv2d`在OMP_NUM_THREADS=1/2/4/8全部通过PyTorch fixture和有限差分；CTest13/13全过。优化后同权推理仍9,914/10000、0分歧、max abs logit error3.4332e-5；10k前向从7.997s到约3.013s（约2.65x）。
+- **训练速度对照**：
+  - 此前朴素版实测平均0.352043s/batch，投影15轮训练块2228.43s，中止；见v0.6.1记录。
+  - 优化版探测（OMP8，AVX2前）0.0879s/batch；加AVX2后探测平均约0.0851s/batch。
+  - 正式完整训练：`OMP_NUM_THREADS=8`，`cnn_mnist_train --epochs 15 --max-seconds 590 --out-dir build/artifacts/cnn_train_optimized`。每轮训练约34.7～35.3秒+验证约1.55秒，稳定在约0.085秒/batch，末段约0.08244秒/batch（较朴素约4.1～4.27倍）。
+  - **实际完整耗时551.913秒＝9分11.9秒**，包括15轮训练、每轮验证、最终官方测试、权重保存；在10分钟限制内，进程退出码0。不是按投影估算的完成，而是真实跑完。
+- **自训结果**：seed=20261227；Xavier均匀初始化 conv1 seed101、conv2 seed202、fc seed303，bias0；Dropout seed777；Adam lr=.001 β(.9,.999) eps1e-7无weight decay；batch128，训练前54,000、验证后6,000，官方t10k仅最终测一次。
+  - 第1轮：train_loss .371404 / acc88.85%，val_loss .0868108 / acc97.7833%
+  - 第2轮：train_loss .120324 / acc96.3407%，val_loss .0601866 / acc98.3167%
+  - 第5轮：val_loss .0429143 / acc98.8833%
+  - 第10轮：val_loss .0331793 / acc99.15%
+  - 第15轮：train_loss .0346324 / acc98.9019%，val_loss .0291578 / acc99.2333%
+  - **最终官方测试：correct=9918/10000，accuracy=99.18%，loss=0.0264816**。保存best.nnckpt与final.nnckpt，两者SHA-256均为`230c638f7bc97838082542d70c483115f078dbd1fa0174bf6ecc928803ef0af5`（最终轮验证也是最高，故相同）；复制自训权重至`reference/cnn_self_trained_seed20261227.nnckpt`。用独立`cnn_mnist_eval`从磁盘重新加载同一权重，再跑官方测试仍为9918/10000=99.18%，退出码0。
+  - 对比：PyTorch CPU基线seed42官方9914=99.14%、训练80.99秒；自研单次9918=99.18%，多对4张（+0.04pp），属于不同RNG/实现下的合理波动，不能宣称普遍更强。自研仍慢约6.8倍，但已实现从零训练且满足10分钟预算。
+- 证据：`docs/evidence/v0.7.0-history.csv`、`v0.7.0-training.json`、`v0.7.0-reload-best-eval.txt`；逐批实时日志由运行输出核对，history.csv为训练进程写入的真实15轮数据。标签 **`v0.7.0`**。
+- 范围：本次正式训练只跑了一个随机种子；未做多seed均值/置信区间；AVX2路径当前绑定支持该指令集的x64 CPU，可移植fallback尚未实现。下一步最终发布整理。

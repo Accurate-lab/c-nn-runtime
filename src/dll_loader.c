@@ -9,7 +9,9 @@ void* nn_dll_symbol(void* library, const char* name) {
     return library ? (void*)GetProcAddress((HMODULE)library, name) : NULL;
 }
 void nn_dll_close(void* library) {
-    if (library) FreeLibrary((HMODULE)library);
+    /* Keep OpenMP-enabled operator DLLs mapped until process exit. Unloading
+       a DLL while its vcomp worker pool exists can crash at shutdown. */
+    (void)library;
 }
 #else
 #  include <dlfcn.h>

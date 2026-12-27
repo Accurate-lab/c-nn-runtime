@@ -1,0 +1,45 @@
+{
+  "date_local": "2026-12-28",
+  "toolchain": "VS2026 MSVC 14.51 Release x64, OpenMP 2.0, Conv2d /arch:AVX2, OMP_NUM_THREADS=8",
+  "architecture": "Conv(1->32)->ReLU->Pool->Conv(32->64)->ReLU->Pool->Flatten->Dropout->FC(1600->10)",
+  "parameter_count": 34826,
+  "initialization": "Xavier uniform for Conv/FC, zero biases, rng seeds conv1=101 conv2=202 fc=303 dropout=777",
+  "optimizer": "Adam lr=0.001 beta1=0.9 beta2=0.999 eps=1e-7",
+  "batch_size": 128,
+  "epochs": 15,
+  "train_samples": 54000,
+  "validation_samples": 6000,
+  "official_test_samples": 10000,
+  "naive_baseline_observed": {
+    "mean_seconds_per_batch_at_batch50": 0.352043,
+    "projected_training_seconds_15_epochs": 2228.43,
+    "completed": false
+  },
+  "optimized_full_run": {
+    "completed": true,
+    "exit_code": 0,
+    "program_timer_wall_seconds_including_validation_and_final_eval": 551.913,
+    "within_600_second_limit": true,
+    "last_epoch_mean_train_seconds_per_batch": 0.0824416,
+    "epoch15": {
+      "train_loss": 0.0346324,
+      "train_accuracy_percent": 98.9019,
+      "val_loss": 0.0291578,
+      "val_accuracy_percent": 99.2333
+    },
+    "official_test_correct": 9918,
+    "official_test_total": 10000,
+    "official_test_accuracy_percent": 99.18,
+    "official_test_loss": 0.0264816,
+    "saved_best_equals_final": true,
+    "model_sha256": "230c638f7bc97838082542d70c483115f078dbd1fa0174bf6ecc928803ef0af5",
+    "independent_reload_eval_correct": 9918,
+    "independent_reload_eval_accuracy_percent": 99.18
+  },
+  "pytorch_reference": {
+    "official_test_correct": 9914,
+    "official_test_accuracy_percent": 99.14,
+    "training_seconds": 80.99
+  },
+  "notes": "Single seed from-scratch run. It beats the PyTorch reproduction by 4 test images (0.04 percentage points), which is within normal run-to-run initialization variation; not claimed as generally superior. C/C++ runtime is about 6.8x slower for training than optimized PyTorch on this machine but meets the 10-minute limit."
+}
