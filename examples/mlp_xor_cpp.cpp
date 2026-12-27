@@ -3,6 +3,7 @@
 
 #include <array>
 #include <iostream>
+#include <memory>
 #include <string>
 
 static nn_op_init_desc_t fc_desc(uint32_t code, uint32_t seed, int in_dim, int out_dim) {
@@ -17,6 +18,7 @@ static nn_op_init_desc_t fc_desc(uint32_t code, uint32_t seed, int in_dim, int o
 
 int main(int argc, char** argv) {
     const char* config = argc > 1 ? argv[1] : "registry.json";
+    const bool use_adam = argc > 2 && std::string(argv[2]) == "adam";
     try {
         cnn::Runtime runtime(config);
         const auto& fc = runtime.op("fc");
@@ -51,6 +53,8 @@ int main(int argc, char** argv) {
         cnn::check(fc.forward(fc2, &thid, &tlogits, graph.native()), "fc2 forward");
         graph.freeze();
         graph.training(true);
+        std::unique_ptr<cnn::Adam> adam;
+        if (use_adam) adam = std::make_unique<cnn::Adam>(graph, 0.01f);
 
         float loss = 0.0f;
         for (int epoch = 0; epoch < 4000; ++epoch) {
@@ -59,11 +63,12 @@ int main(int argc, char** argv) {
             cnn::check(nn_softmax_cross_entropy(logits.data(), labels.data(), 4, 2, &loss, grad.data()),
                        "softmax_cross_entropy");
             graph.backward(tgrad);
-            cnn::sgd_step(graph, 0.1f);
+            if (adam) adam->step();
+            else cnn::sgd_step(graph, 0.1f);
         }
         graph.forward();
         cnn::check(nn_softmax_cross_entropy(logits.data(), labels.data(), 4, 2, &loss, nullptr), "evaluate loss");
-        std::cout << "C++20 RAII facade: final_loss=" << loss << " predictions=";
+        std::cout << "C++20 RAII facade (" << (adam ? "Adam lr=0.01" : "SGD lr=0.1") << "): final_loss=" << loss << " predictions=";
         int correct = 0;
         for (int n = 0; n < 4; ++n) {
             int prediction = logits[(size_t)n * 2 + 1] > logits[(size_t)n * 2] ? 1 : 0;
