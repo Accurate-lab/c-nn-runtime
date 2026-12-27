@@ -3,6 +3,10 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(NN_AVX2)
+#include <immintrin.h>
+#include <omp.h>
+#endif
 
 typedef struct fc_ctx {
     nn_op_context_t base;
@@ -105,6 +109,59 @@ NN_API int NN_CALL nn_fc_backward(void* opaque, const nn_tensor_t* grad_out,
     if (grad_in && (!grad_in->data || grad_in->size != (size_t)batch * (size_t)ctx->in_dim)) {
         return NN_ERR_SHAPE;
     }
+#if defined(NN_AVX2)
+    /* Each i-block owns disjoint columns of grad_weight and grad_input. */
+    for (j = 0; j < ctx->out_dim; ++j) {
+        float gb = ctx->grad_bias[j];
+        for (n = 0; n < batch; ++n) gb += grad_out->data[(size_t)n * ctx->out_dim + j];
+        ctx->grad_bias[j] = gb;
+    }
+    {
+        int vec_dim = ctx->in_dim & ~7;
+        #pragma omp parallel
+        {
+            int tid = omp_get_thread_num(), threads = omp_get_num_threads();
+            int i0, nn, jj;
+            for (i0 = tid * 8; i0 < vec_dim; i0 += threads * 8) {
+                if (grad_in && grad_in->data) {
+                    for (nn = 0; nn < batch; ++nn) {
+                        const float* dy = grad_out->data + (size_t)nn * ctx->out_dim;
+                        float* dx = grad_in->data + (size_t)nn * ctx->in_dim;
+                        __m256 dxv = _mm256_loadu_ps(dx + i0);
+                        for (jj = 0; jj < ctx->out_dim; ++jj) {
+                            __m256 gv = _mm256_set1_ps(dy[jj]);
+                            const float* wrow = ctx->weight + (size_t)jj * ctx->in_dim + i0;
+                            dxv = _mm256_fmadd_ps(gv, _mm256_loadu_ps(wrow), dxv);
+                        }
+                        _mm256_storeu_ps(dx + i0, dxv);
+                    }
+                }
+                for (jj = 0; jj < ctx->out_dim; ++jj) {
+                    __m256 dw = _mm256_loadu_ps(ctx->grad_weight + (size_t)jj * ctx->in_dim + i0);
+                    for (nn = 0; nn < batch; ++nn) {
+                        __m256 gv = _mm256_set1_ps(grad_out->data[(size_t)nn * ctx->out_dim + jj]);
+                        const float* xv = ctx->last_x + (size_t)nn * ctx->in_dim + i0;
+                        dw = _mm256_fmadd_ps(gv, _mm256_loadu_ps(xv), dw);
+                    }
+                    _mm256_storeu_ps(ctx->grad_weight + (size_t)jj * ctx->in_dim + i0, dw);
+                }
+            }
+            if (tid == 0) {
+                for (i0 = vec_dim; i0 < ctx->in_dim; ++i0) {
+                    for (nn = 0; nn < batch; ++nn) {
+                        const float* dy = grad_out->data + (size_t)nn * ctx->out_dim;
+                        float* dx = (grad_in && grad_in->data) ? grad_in->data + (size_t)nn * ctx->in_dim : NULL;
+                        for (jj = 0; jj < ctx->out_dim; ++jj) {
+                            float gval = dy[jj];
+                            ctx->grad_weight[(size_t)jj * ctx->in_dim + i0] += gval * ctx->last_x[(size_t)nn * ctx->in_dim + i0];
+                            if (dx) dx[i0] += gval * ctx->weight[(size_t)jj * ctx->in_dim + i0];
+                        }
+                    }
+                }
+            }
+        }
+    }
+#else
     for (n = 0; n < batch; ++n) {
         const float* x = ctx->last_x + (size_t)n * (size_t)ctx->in_dim;
         const float* dy = grad_out->data + (size_t)n * (size_t)ctx->out_dim;
@@ -120,6 +177,7 @@ NN_API int NN_CALL nn_fc_backward(void* opaque, const nn_tensor_t* grad_out,
             }
         }
     }
+#endif
     return NN_OK;
 }
 

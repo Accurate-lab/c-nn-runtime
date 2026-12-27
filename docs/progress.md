@@ -222,3 +222,11 @@
 - 20次中位batch128/OMP8：整步**28.83ms**（v0.10 33.61，约1.17×；原始79约2.74×）。Conv2 forward5.4416ms；Conv2 backward7.5477ms；内部dW6.31→**3.5885ms（约1.76×）**、dCol2.9907、col2im.7085、db0.0817ms。其他实测：conv1_fwd约2.345→0.757ms，pool1_fwd约1.118ms、pool2_fwd0.3947ms、fc_fwd0.0942ms均明显下降；relu1_fwd1.131ms、relu2_fwd0.4088ms、relu1bwd2.7408ms、relu2bwd1.2164ms、fc_bwd1.8416ms，这些并未较v0.9明显改善（噪声/内存带宽），下一步可再做专门AVX2/融合。
 - 10k推理**0.6684s**（v0.10 .8746s，再快约1.31×）。同权推理9914/10000、0分歧，max abs logit error**9.5367e-6**、mean7.976e-7（更好，均小于1e-4）；CTest13/13；fixture/有限差分/1,2,4,8线程全过。
 - **尚未完整重训**，最近完整训练仍v0.9的333.717s/99.18%。证据`docs/evidence/v0.11.0-*`，标签**`v0.11.0-perf`**。
+
+## v0.12.0：FC/ReLU/Dropout AVX2优化 + 可靠性评估
+
+- 分支`perf/v0.12-avx2-fc-relu-dropout`。FC backward按输入维8列块并行，`__m256` FMA累加dX/dW（i块互不重叠），grad_bias单独按n顺序；ReLU显式AVX2比较/掩码；Dropout backward显式AVX2掩码，forward RNG未改。
+- 20次中位：整步**23.23ms**（v0.11 28.83，约1.24×；原始79约3.40×）。fc_bwd1.842→0.0874ms；dropout_bwd0.7645→0.0496ms；relu1_fwd1.131→0.646ms、relu1_bwd2.741→1.467ms、relu2_fwd0.409→0.225ms、relu2_bwd1.216→0.466ms。同权推理0.6086s，9914/10000、0分歧，max abs logit error9.537e-6；CTest13/13。
+- 完整重训（同seed20261227、OMP8、15轮）：**152.481秒=2分32.5秒**，退出码0；比v0.9 333.717s快2.19×、比v0.7 551.913s快3.62×。最终epoch15官方**9913/10000=99.13%，loss0.0259712**；比v0.9少5张(−0.05pp)，loss略低。训练轨迹因FP舍入顺序变化，不宣称更准。最佳验证epoch14=99.2333%，best重载官方9911；final重载仍9913。
+- 可重复性：独立1轮训练OMP8两次和OMP4一次，最终权重SHA256完全相同`2764060f4d8643483e32470c0978bbc...`，epoch1指标相同（记录中仅秒数不同）。CTest完整重复10/10、testconv每线程配置20/20。详细报告 [reliability_v0.12.md](reliability_v0.12.md)。
+- 结论：功能/梯度/同权/确定性/压力通过；风险为单seed精度统计不足、AVX2无CPUID回退、未用ASan/TSan。标签**`v0.12.0-trained`**。

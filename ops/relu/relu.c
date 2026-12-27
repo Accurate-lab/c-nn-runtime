@@ -1,6 +1,9 @@
 #include "nn/op_api.h"
 
 #include <stdlib.h>
+#if defined(NN_AVX2)
+#include <immintrin.h>
+#endif
 
 typedef struct relu_ctx {
     nn_op_context_t base;
@@ -29,7 +32,19 @@ NN_API int NN_CALL nn_relu_forward(void* opaque, const nn_tensor_t* in,
         out->dtype != NN_FLOAT32 || in->size != out->size) return NN_ERR_INVALID_ARGUMENT;
     ctx->last_x = in->data;
     ctx->last_size = in->size;
-    for (i = 0; i < in->size; ++i) out->data[i] = in->data[i] > 0.0f ? in->data[i] : 0.0f;
+#if defined(NN_AVX2)
+    {
+        const __m256 zero = _mm256_setzero_ps();
+        for (i = 0; i + 8 <= in->size; i += 8) {
+            __m256 x = _mm256_loadu_ps(in->data + i);
+            __m256 y = _mm256_and_ps(x, _mm256_cmp_ps(x, zero, _CMP_GT_OQ));
+            _mm256_storeu_ps(out->data + i, y);
+        }
+    }
+#else
+    i = 0;
+#endif
+    for (; i < in->size; ++i) out->data[i] = in->data[i] > 0.0f ? in->data[i] : 0.0f;
     if (g && !nn_graph_is_frozen(g)) return nn_graph_push(g, ctx, in, out);
     return NN_OK;
 }
@@ -44,7 +59,19 @@ NN_API int NN_CALL nn_relu_backward(void* opaque, const nn_tensor_t* grad_out,
     }
     if (!grad_in) return NN_OK;
     if (!grad_in->data || grad_in->size != ctx->last_size) return NN_ERR_SHAPE;
-    for (i = 0; i < ctx->last_size; ++i) grad_in->data[i] = ctx->last_x[i] > 0.0f ? grad_out->data[i] : 0.0f;
+#if defined(NN_AVX2)
+    {
+        const __m256 zero = _mm256_setzero_ps();
+        for (i = 0; i + 8 <= ctx->last_size; i += 8) {
+            __m256 x = _mm256_loadu_ps(ctx->last_x + i);
+            __m256 gv = _mm256_loadu_ps(grad_out->data + i);
+            _mm256_storeu_ps(grad_in->data + i, _mm256_and_ps(gv, _mm256_cmp_ps(x, zero, _CMP_GT_OQ)));
+        }
+    }
+#else
+    i = 0;
+#endif
+    for (; i < ctx->last_size; ++i) grad_in->data[i] = ctx->last_x[i] > 0.0f ? grad_out->data[i] : 0.0f;
     return NN_OK;
 }
 
