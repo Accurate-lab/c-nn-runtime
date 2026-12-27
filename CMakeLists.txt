@@ -94,3 +94,12 @@ target_link_libraries(mlp_xor_cpp PRIVATE cnnruntime_cpp)
 add_dependencies(mlp_xor_cpp fc relu)
 add_test(NAME cpp_facade_xor COMMAND mlp_xor_cpp registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+# Ctrl+F5 in Visual Studio must use the directory containing registry.json
+# and the operator DLLs, not the generated .vcxproj directory.
+if(MSVC)
+    set_target_properties(mlp_xor PROPERTIES
+        VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:mlp_xor>")
+    set_target_properties(mlp_xor_cpp PROPERTIES
+        VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:mlp_xor_cpp>")
+endif()
