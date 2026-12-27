@@ -40,6 +40,26 @@
       "backward": "nn_maxpool2d_backward",
       "get_params": "nn_maxpool2d_get_params",
       "release": "nn_maxpool2d_release"
+    },
+    {
+      "name": "flatten",
+      "dll": "flatten.dll",
+      "abi_version": 1,
+      "init": "nn_flatten_init",
+      "forward": "nn_flatten_forward",
+      "backward": "nn_flatten_backward",
+      "get_params": "nn_flatten_get_params",
+      "release": "nn_flatten_release"
+    },
+    {
+      "name": "dropout",
+      "dll": "dropout.dll",
+      "abi_version": 1,
+      "init": "nn_dropout_init",
+      "forward": "nn_dropout_forward",
+      "backward": "nn_dropout_backward",
+      "get_params": "nn_dropout_get_params",
+      "release": "nn_dropout_release"
     }
   ]
 }

@@ -50,6 +50,8 @@ add_nn_operator(fc ops/fc/fc.c)
 add_nn_operator(relu ops/relu/relu.c)
 add_nn_operator(conv2d ops/conv2d/conv2d.c)
 add_nn_operator(maxpool2d ops/maxpool2d/maxpool2d.c)
+add_nn_operator(flatten ops/flatten/flatten.c)
+add_nn_operator(dropout ops/dropout/dropout.c)
 add_custom_command(TARGET fc POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/config/registry.json"
@@ -61,7 +63,7 @@ add_executable(test_registry tests/test_registry.c)
 target_link_libraries(test_registry PRIVATE cnnruntime)
 target_include_directories(test_registry PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 target_compile_definitions(test_registry PRIVATE _CRT_SECURE_NO_WARNINGS)
-add_dependencies(test_registry fc relu conv2d maxpool2d)
+add_dependencies(test_registry fc relu conv2d maxpool2d flatten dropout)
 add_test(NAME registry COMMAND test_registry registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
@@ -130,6 +132,22 @@ target_include_directories(test_maxpool2d PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/t
 target_compile_definitions(test_maxpool2d PRIVATE _CRT_SECURE_NO_WARNINGS)
 add_dependencies(test_maxpool2d fc relu conv2d maxpool2d)
 add_test(NAME maxpool2d COMMAND test_maxpool2d registry.json
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_executable(test_flatten tests/test_flatten.c)
+target_link_libraries(test_flatten PRIVATE cnnruntime)
+target_include_directories(test_flatten PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+target_compile_definitions(test_flatten PRIVATE _CRT_SECURE_NO_WARNINGS)
+add_dependencies(test_flatten fc relu conv2d maxpool2d flatten dropout)
+add_test(NAME flatten COMMAND test_flatten registry.json
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_executable(test_dropout tests/test_dropout.c)
+target_link_libraries(test_dropout PRIVATE cnnruntime)
+target_include_directories(test_dropout PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+target_compile_definitions(test_dropout PRIVATE _CRT_SECURE_NO_WARNINGS)
+add_dependencies(test_dropout fc relu conv2d maxpool2d flatten dropout)
+add_test(NAME dropout COMMAND test_dropout registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 # Ctrl+F5 in Visual Studio must use the directory containing registry.json
