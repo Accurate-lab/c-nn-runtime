@@ -21,15 +21,17 @@ static int test_good_registry_sorted_and_loaded(void) {
     nn_op_init_desc_t desc;
     TEST_ASSERT(nn_runtime_load(&rt, "registry.json") == NN_OK);
     TEST_ASSERT(rt != NULL);
-    TEST_ASSERT(nn_runtime_count(rt) == 2);
-    /* Source JSON puts relu first; assignment must be sorted by name. */
-    TEST_ASSERT(strcmp(nn_runtime_name(rt, 0), "fc") == 0);
-    TEST_ASSERT(strcmp(nn_runtime_name(rt, 1), "relu") == 0);
-    TEST_ASSERT(nn_runtime_find(rt, "fc") == 0);
-    TEST_ASSERT(nn_runtime_find(rt, "relu") == 1);
+    TEST_ASSERT(nn_runtime_count(rt) == 3);
+    /* Source JSON lists relu, fc, conv2d; assignment must be sorted by name. */
+    TEST_ASSERT(strcmp(nn_runtime_name(rt, 0), "conv2d") == 0);
+    TEST_ASSERT(strcmp(nn_runtime_name(rt, 1), "fc") == 0);
+    TEST_ASSERT(strcmp(nn_runtime_name(rt, 2), "relu") == 0);
+    TEST_ASSERT(nn_runtime_find(rt, "conv2d") == 0);
+    TEST_ASSERT(nn_runtime_find(rt, "fc") == 1);
+    TEST_ASSERT(nn_runtime_find(rt, "relu") == 2);
     TEST_ASSERT(nn_runtime_find(rt, "missing") < 0);
     table = nn_runtime_table(rt, &count);
-    TEST_ASSERT(table != NULL && count == 2);
+    TEST_ASSERT(table != NULL && count == 3);
     code = nn_runtime_find(rt, "fc");
     TEST_ASSERT(table[code].api_version() == (int)NN_OP_API_VERSION);
     memset(&desc, 0, sizeof(desc));

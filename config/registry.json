@@ -2,6 +2,16 @@
   "version": 1,
   "operators": [
     {
+      "name": "conv2d",
+      "dll": "conv2d.dll",
+      "abi_version": 1,
+      "init": "nn_conv2d_init",
+      "forward": "nn_conv2d_forward",
+      "backward": "nn_conv2d_backward",
+      "get_params": "nn_conv2d_get_params",
+      "release": "nn_conv2d_release"
+    },
+    {
       "name": "relu",
       "dll": "relu.dll",
       "abi_version": 1,

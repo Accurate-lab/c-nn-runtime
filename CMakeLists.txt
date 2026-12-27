@@ -48,6 +48,7 @@ endfunction()
 
 add_nn_operator(fc ops/fc/fc.c)
 add_nn_operator(relu ops/relu/relu.c)
+add_nn_operator(conv2d ops/conv2d/conv2d.c)
 add_custom_command(TARGET fc POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/config/registry.json"
@@ -59,7 +60,7 @@ add_executable(test_registry tests/test_registry.c)
 target_link_libraries(test_registry PRIVATE cnnruntime)
 target_include_directories(test_registry PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 target_compile_definitions(test_registry PRIVATE _CRT_SECURE_NO_WARNINGS)
-add_dependencies(test_registry fc relu)
+add_dependencies(test_registry fc relu conv2d)
 add_test(NAME registry COMMAND test_registry registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
@@ -112,6 +113,14 @@ target_include_directories(test_checkpoint PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/
 target_compile_definitions(test_checkpoint PRIVATE _CRT_SECURE_NO_WARNINGS)
 add_dependencies(test_checkpoint fc relu)
 add_test(NAME checkpoint COMMAND test_checkpoint registry.json
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_executable(test_conv2d tests/test_conv2d.c)
+target_link_libraries(test_conv2d PRIVATE cnnruntime)
+target_include_directories(test_conv2d PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+target_compile_definitions(test_conv2d PRIVATE _CRT_SECURE_NO_WARNINGS)
+add_dependencies(test_conv2d fc relu conv2d)
+add_test(NAME conv2d COMMAND test_conv2d registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 # Ctrl+F5 in Visual Studio must use the directory containing registry.json
