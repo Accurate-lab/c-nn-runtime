@@ -162,3 +162,7 @@ endif()
 add_executable(mlp_mnist examples/mlp_mnist.cpp)
 target_link_libraries(mlp_mnist PRIVATE cnnruntime_cpp)
 add_dependencies(mlp_mnist fc relu)
+
+add_executable(cnn_mnist_eval examples/cnn_mnist_eval.cpp)
+target_link_libraries(cnn_mnist_eval PRIVATE cnnruntime_cpp)
+add_dependencies(cnn_mnist_eval fc relu conv2d maxpool2d flatten dropout)
