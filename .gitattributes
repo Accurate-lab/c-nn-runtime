@@ -1,0 +1,11 @@
+* text=auto
+*.c text eol=lf
+*.h text eol=lf
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.png binary
+*.pt binary
+# Preserve the archived freshman work byte-for-byte (including CRLF).
+legacy/original_mnist_mlp/* -text -diff

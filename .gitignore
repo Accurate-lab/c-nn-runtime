@@ -1,0 +1,23 @@
+# Build outputs
+build/
+out/
+.vs/
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.lib
+*.exp
+*.tlog
+
+# Editors / local tooling
+.idea/workspace.xml
+__pycache__/
+*.pyc
+.venv/
+
+# Data and run outputs are not source
+data/MNIST/raw/
+artifacts/runs/
