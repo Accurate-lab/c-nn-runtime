@@ -142,3 +142,7 @@ python tools\cnn_parity.py compare --c-logits .\build\artifacts\c_logits.bin --r
 ### v0.8.0：寄存器分块与FP-fast性能版
 
 Conv2前向改为8输出通道×8空间位置分块，每份im2col供8通道复用；Conv2编译加`/fp:fast`。20次中位训练步从79.0ms降到**64.14ms（约1.23×加速）**，其中Conv2前向23.78→18.63ms、反向34.07→25.92ms。CTest13/13、1/2/4/8线程、有限差分通过；同权推理仍9914/10000、0分歧，logit最大绝对误差3.624e-5。**此版本未重跑15轮完整训练，99.18%仍是v0.7.0的结果**。标签`v0.8.0-perf`。
+
+### v0.9.0 profiling：Conv2反向内部定位
+
+实测Conv2反向26.389ms中：**dCol 20.083ms（76.1%）**、dW5.317ms、col2im0.827ms、db0.075ms。下一步唯一优先是重做大块dCol写入（转置dY与权重打包、输出块点积），不是继续加普通C循环。详见[性能报告](docs/performance_profile.md)第五节，标签`v0.9.0-profile`。

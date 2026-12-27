@@ -1,4 +1,5 @@
 #include "nn/op_api.h"
+#include "nn/nn_conv_profile.h"
 
 #include <math.h>
 #include <omp.h>
@@ -10,6 +11,39 @@
 #else
 #  define NN_RESTRICT restrict
 #endif
+
+#if defined(_WIN32)
+#  include <windows.h>
+static double profile_now_ms(void) {
+    LARGE_INTEGER frequency, counter;
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&counter);
+    return (double)counter.QuadPart * 1000.0 / (double)frequency.QuadPart;
+}
+#else
+#  include <time.h>
+static double profile_now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1.0e6;
+}
+#endif
+
+static int g_conv_profile_enabled = 0;
+static double g_conv_profile_ms[4];
+static unsigned long long g_conv_profile_calls;
+
+void NN_CALL nn_conv2d_profile_enable(int enabled) { g_conv_profile_enabled = enabled ? 1 : 0; }
+void NN_CALL nn_conv2d_profile_reset(void) {
+    int i;
+    for (i = 0; i < 4; ++i) g_conv_profile_ms[i] = 0.0;
+    g_conv_profile_calls = 0;
+}
+void NN_CALL nn_conv2d_profile_read(double milliseconds[4], unsigned long long* calls) {
+    int i;
+    if (milliseconds) for (i = 0; i < 4; ++i) milliseconds[i] = g_conv_profile_ms[i];
+    if (calls) *calls = g_conv_profile_calls;
+}
 
 #define CONV_K 3
 #define CONV_KK (CONV_K * CONV_K)
@@ -210,6 +244,7 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
     int K, spatial;
     size_t P, needed;
     int rc;
+    double prof_t0 = 0.0, prof_t1 = 0.0;
     (void)g;
     if (!ctx || !grad_out || !grad_out->data || !ctx->last_x || !ctx->col_cache) return NN_ERR_STATE;
     batch = ctx->last_batch; h = ctx->last_h; w = ctx->last_w; oh = ctx->last_oh; ow = ctx->last_ow;
@@ -223,6 +258,7 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
     spatial = oh * ow;
     P = (size_t)batch * (size_t)spatial;
     needed = (size_t)K * P;
+    if (g_conv_profile_enabled) { ++g_conv_profile_calls; prof_t0 = profile_now_ms(); }
 
     /* db[oc] += sum dy. */
     for (oc = 0; oc < ctx->out_channels; ++oc) {
@@ -232,6 +268,11 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
             for (s = 0; s < spatial; ++s) sum += dy[s];
         }
         ctx->grad_bias[oc] = sum;
+    }
+    if (g_conv_profile_enabled) {
+        prof_t1 = profile_now_ms();
+        g_conv_profile_ms[0] += prof_t1 - prof_t0;
+        prof_t0 = prof_t1;
     }
     /* dW[oc,k] += sum_{n,s} dy[n,oc,s] * col[k, n, s]. Different oc rows are
        independent; each row accumulates sequentially over n,k,s. */
@@ -252,6 +293,11 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
             }
         }
         }
+    }
+    if (g_conv_profile_enabled) {
+        prof_t1 = profile_now_ms();
+        g_conv_profile_ms[1] += prof_t1 - prof_t0;
+        prof_t0 = prof_t1;
     }
     if (!grad_in) return NN_OK;
     rc = ensure_cache(&ctx->dcol_cache, &ctx->dcol_capacity, needed);
@@ -274,6 +320,11 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
                 }
             }
         }
+    }
+    if (g_conv_profile_enabled) {
+        prof_t1 = profile_now_ms();
+        g_conv_profile_ms[2] += prof_t1 - prof_t0;
+        prof_t0 = prof_t1;
     }
     memset(grad_in->data, 0, grad_in->size * sizeof(float));
     /* col2im scatter. Parallel only across batch samples: each thread has a
@@ -299,6 +350,10 @@ NN_API int NN_CALL nn_conv2d_backward(void* opaque, const nn_tensor_t* grad_out,
                 }
             }
         }
+    }
+    if (g_conv_profile_enabled) {
+        prof_t1 = profile_now_ms();
+        g_conv_profile_ms[3] += prof_t1 - prof_t0;
     }
     return NN_OK;
 }

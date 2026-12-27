@@ -182,3 +182,10 @@
 - 在分支`perf/v0.9-conv-dcol-blocking`尝试dCol一次算4或8个k行复用dY。正确性通过但整步65.47/66.10ms均慢于v0.8的64.14ms，Conv2 backward27.70/27.64ms也慢于25.924ms。
 - 按“只有实测提升且正确性通过才保留”的原则全部回退，源码恢复main/v0.8.0，无新性能标签。详情 [optimization_experiments.md](optimization_experiments.md)。
 - 结论：接下来应拆解dW/dCol/col2im的各自耗时，并考虑真正手写AVX2/FMA微内核；不要保留负收益的复杂度。
+
+## v0.9.0 执行记录：Conv2 backward 内部剖析完成
+
+- 在 `bench/conv-backward-breakdown` 加入默认关闭的Conv2反向阶段计时接口与bench统计，正式路径不变。20次中位：整步64.01ms，Conv2反向26.389ms。
+- **内部拆解：db 0.0746ms、dW 5.3166ms、dCol 20.083ms、col2im 0.8273ms**，合计26.3015ms与外层吻合。dCol占Conv2反向76.1%，是唯一值得马上重做的热点；db可忽略，dW较高效，col2im很小。
+- CTest13/13。新增证据`docs/evidence/v0.9.0-conv-backward-breakdown.txt`，详细 [performance_profile.md](performance_profile.md) 第五节。未改训练/推理结果，没有重新训练或新精度宣称。标签`v0.9.0-profile`。
+- 下一步方向：dCol改为dY转置成`[P,OC]`连续、权重打包`[K,OC]`，按输出块做点积/AVX2微内核，每输出只写一次；取代当前每oc反复读写的axpy方式。
