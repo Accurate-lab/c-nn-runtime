@@ -1,0 +1,2010 @@
+{
+  "torch": "2.7.1+cpu",
+  "threads": 8,
+  "batch": 128,
+  "repeats": 20,
+  "wall_ms": {
+    "zero_grad": 0.0483,
+    "conv1_fwd": 0.60505,
+    "relu1_fwd": 0.2178,
+    "pool1_fwd": 2.0587,
+    "conv2_fwd": 1.03145,
+    "relu2_fwd": 0.09425,
+    "pool2_fwd": 0.45715,
+    "flatten_fwd": 0.02425,
+    "dropout_fwd": 1.7221,
+    "fc_fwd": 0.114,
+    "loss": 0.0647,
+    "backward_total": 4.7102,
+    "adam_step": 0.62275,
+    "step_total": 11.82715
+  },
+  "profiler_events": [
+    {
+      "key": "Optimizer.zero_grad#Adam.zero_grad",
+      "self_cpu_us": 1827.800000000026,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": []
+    },
+    {
+      "key": "aten::conv2d",
+      "self_cpu_us": 158.5000000000124,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1,
+          28,
+          28
+        ],
+        [
+          32,
+          1,
+          3,
+          3
+        ],
+        [
+          32
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::convolution",
+      "self_cpu_us": 431.39999999993813,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1,
+          28,
+          28
+        ],
+        [
+          32,
+          1,
+          3,
+          3
+        ],
+        [
+          32
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::_convolution",
+      "self_cpu_us": 220.30000000001212,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1,
+          28,
+          28
+        ],
+        [
+          32,
+          1,
+          3,
+          3
+        ],
+        [
+          32
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::mkldnn_convolution",
+      "self_cpu_us": 11239.700000000037,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1,
+          28,
+          28
+        ],
+        [
+          32,
+          1,
+          3,
+          3
+        ],
+        [
+          32
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::empty",
+      "self_cpu_us": 479.19999999998265,
+      "cpu_us": 0,
+      "calls": 200,
+      "shapes": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided_",
+      "self_cpu_us": 69.49999999997658,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::resize_",
+      "self_cpu_us": 22.09999999997899,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::relu",
+      "self_cpu_us": 318.3999999999651,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ]
+      ]
+    },
+    {
+      "key": "aten::clamp_min",
+      "self_cpu_us": 4910.900000000039,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        []
+      ]
+    },
+    {
+      "key": "aten::max_pool2d",
+      "self_cpu_us": 145.59999999993624,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::max_pool2d_with_indices",
+      "self_cpu_us": 40113.00000000004,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::conv2d",
+      "self_cpu_us": 153.90000000001965,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [
+          64,
+          32,
+          3,
+          3
+        ],
+        [
+          64
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::convolution",
+      "self_cpu_us": 360.49999999987995,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [
+          64,
+          32,
+          3,
+          3
+        ],
+        [
+          64
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::_convolution",
+      "self_cpu_us": 236.10000000006676,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [
+          64,
+          32,
+          3,
+          3
+        ],
+        [
+          64
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::mkldnn_convolution",
+      "self_cpu_us": 17618.899999999976,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [
+          64,
+          32,
+          3,
+          3
+        ],
+        [
+          64
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided_",
+      "self_cpu_us": 84.89999999998145,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::resize_",
+      "self_cpu_us": 30.499999999989086,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::relu",
+      "self_cpu_us": 220.40000000008058,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ]
+      ]
+    },
+    {
+      "key": "aten::clamp_min",
+      "self_cpu_us": 838.7999999999238,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        []
+      ]
+    },
+    {
+      "key": "aten::max_pool2d",
+      "self_cpu_us": 93.30000000000655,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::max_pool2d_with_indices",
+      "self_cpu_us": 8267.899999999987,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::flatten",
+      "self_cpu_us": 113.50000000005821,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          5,
+          5
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::view",
+      "self_cpu_us": 368.4999999999818,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          5,
+          5
+        ],
+        []
+      ]
+    },
+    {
+      "key": "aten::dropout",
+      "self_cpu_us": 363.40000000004056,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::empty_like",
+      "self_cpu_us": 453.9000000001015,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::empty_strided",
+      "self_cpu_us": 159.099999999783,
+      "cpu_us": 0,
+      "calls": 60,
+      "shapes": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::bernoulli_",
+      "self_cpu_us": 28899.099999999973,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::div_",
+      "self_cpu_us": 731.0000000000136,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        []
+      ]
+    },
+    {
+      "key": "aten::to",
+      "self_cpu_us": 84.19999999998163,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::_to_copy",
+      "self_cpu_us": 170.9000000000242,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::copy_",
+      "self_cpu_us": 131.70000000000073,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::mul",
+      "self_cpu_us": 1011.8999999999942,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        [
+          128,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::linear",
+      "self_cpu_us": 122.9000000000351,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        [
+          10,
+          1600
+        ],
+        [
+          10
+        ]
+      ]
+    },
+    {
+      "key": "aten::t",
+      "self_cpu_us": 214.29999999996653,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          10,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::transpose",
+      "self_cpu_us": 138.89999999993051,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          10,
+          1600
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided",
+      "self_cpu_us": 65.20000000000437,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          10,
+          1600
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::addmm",
+      "self_cpu_us": 1695.6000000000367,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10
+        ],
+        [
+          128,
+          1600
+        ],
+        [
+          1600,
+          10
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::expand",
+      "self_cpu_us": 64.90000000004147,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided",
+      "self_cpu_us": 12.399999999963256,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::copy_",
+      "self_cpu_us": 118.99999999999636,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [
+          128,
+          10
+        ],
+        []
+      ]
+    },
+    {
+      "key": "aten::resolve_conj",
+      "self_cpu_us": 10.700000000006185,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          128,
+          10
+        ]
+      ]
+    },
+    {
+      "key": "aten::resolve_conj",
+      "self_cpu_us": 5.400000000067848,
+      "cpu_us": 0,
+      "calls": 60,
+      "shapes": [
+        [
+          128,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::cross_entropy_loss",
+      "self_cpu_us": 148.10000000000127,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [
+          128
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::log_softmax",
+      "self_cpu_us": 148.30000000000018,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::to",
+      "self_cpu_us": 21.900000000042382,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::_log_softmax",
+      "self_cpu_us": 291.599999999984,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::nll_loss_nd",
+      "self_cpu_us": 83.59999999997581,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [
+          128
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::nll_loss",
+      "self_cpu_us": 70.59999999999854,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [
+          128
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::nll_loss_forward",
+      "self_cpu_us": 188.60000000004948,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [
+          128
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::ones_like",
+      "self_cpu_us": 366.3999999998359,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::empty_like",
+      "self_cpu_us": 75.20000000011987,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::fill_",
+      "self_cpu_us": 20.400000000076034,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [],
+        []
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: NllLossBackward0",
+      "self_cpu_us": 112.60000000008586,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": []
+    },
+    {
+      "key": "NllLossBackward0",
+      "self_cpu_us": 120.79999999996289,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        []
+      ]
+    },
+    {
+      "key": "aten::nll_loss_backward",
+      "self_cpu_us": 227.5000000000091,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [],
+        [
+          128,
+          10
+        ],
+        [
+          128
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::zero_",
+      "self_cpu_us": 13.600000000004002,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ]
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: LogSoftmaxBackward0",
+      "self_cpu_us": 49.700000000023465,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": []
+    },
+    {
+      "key": "LogSoftmaxBackward0",
+      "self_cpu_us": 115.40000000006967,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ]
+      ]
+    },
+    {
+      "key": "aten::_log_softmax_backward_data",
+      "self_cpu_us": 149.59999999997217,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [
+          128,
+          10
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: AddmmBackward0",
+      "self_cpu_us": 271.9999999999309,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": []
+    },
+    {
+      "key": "AddmmBackward0",
+      "self_cpu_us": 270.8000000001066,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ]
+      ]
+    },
+    {
+      "key": "aten::t",
+      "self_cpu_us": 131.199999999988,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          1600,
+          10
+        ]
+      ]
+    },
+    {
+      "key": "aten::transpose",
+      "self_cpu_us": 100.100000000004,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          1600,
+          10
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided",
+      "self_cpu_us": 34.200000000003456,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          1600,
+          10
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::mm",
+      "self_cpu_us": 806.1999999998925,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [
+          10,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::resolve_conj",
+      "self_cpu_us": 2.500000000082764,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": [
+        [
+          10,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::t",
+      "self_cpu_us": 42.700000000025284,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ]
+      ]
+    },
+    {
+      "key": "aten::transpose",
+      "self_cpu_us": 50.99999999994543,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided",
+      "self_cpu_us": 12.700000000022555,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::mm",
+      "self_cpu_us": 942.0999999999422,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10,
+          128
+        ],
+        [
+          128,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::sum",
+      "self_cpu_us": 298.50000000011096,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          10
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::fill_",
+      "self_cpu_us": 63.29999999998472,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          1,
+          10
+        ],
+        []
+      ]
+    },
+    {
+      "key": "aten::view",
+      "self_cpu_us": 81.49999999995998,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          1,
+          10
+        ],
+        []
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: torch::autograd::AccumulateGrad",
+      "self_cpu_us": 286.6000000000313,
+      "cpu_us": 0,
+      "calls": 120,
+      "shapes": []
+    },
+    {
+      "key": "torch::autograd::AccumulateGrad",
+      "self_cpu_us": 94.50000000001637,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10
+        ]
+      ]
+    },
+    {
+      "key": "aten::detach",
+      "self_cpu_us": 44.700000000040745,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10
+        ]
+      ]
+    },
+    {
+      "key": "detach",
+      "self_cpu_us": 216.99999999996362,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10
+        ]
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: TBackward0",
+      "self_cpu_us": 46.50000000000546,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": []
+    },
+    {
+      "key": "TBackward0",
+      "self_cpu_us": 70.99999999999818,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          1600,
+          10
+        ]
+      ]
+    },
+    {
+      "key": "torch::autograd::AccumulateGrad",
+      "self_cpu_us": 29.60000000000946,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::detach",
+      "self_cpu_us": 38.900000000017826,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "detach",
+      "self_cpu_us": 16.200000000002547,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          10,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: MulBackward0",
+      "self_cpu_us": 51.59999999994943,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": []
+    },
+    {
+      "key": "MulBackward0",
+      "self_cpu_us": 73.19999999999527,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: ViewBackward0",
+      "self_cpu_us": 37.60000000002037,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": []
+    },
+    {
+      "key": "ViewBackward0",
+      "self_cpu_us": 60.299999999906504,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ]
+      ]
+    },
+    {
+      "key": "aten::reshape",
+      "self_cpu_us": 46.600000000071304,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        []
+      ]
+    },
+    {
+      "key": "aten::view",
+      "self_cpu_us": 38.89999999997599,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          1600
+        ],
+        []
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: MaxPool2DWithIndicesBackward0",
+      "self_cpu_us": 310.19999999991524,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": []
+    },
+    {
+      "key": "MaxPool2DWithIndicesBackward0",
+      "self_cpu_us": 110.6999999999789,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "key": "aten::max_pool2d_with_indices_backward",
+      "self_cpu_us": 1408.4000000001324,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          5,
+          5
+        ],
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          128,
+          64,
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "key": "aten::zero_",
+      "self_cpu_us": 40.299999999977445,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ]
+      ]
+    },
+    {
+      "key": "aten::fill_",
+      "self_cpu_us": 1949.2999999999538,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        []
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: ReluBackward0",
+      "self_cpu_us": 266.8000000000666,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": []
+    },
+    {
+      "key": "ReluBackward0",
+      "self_cpu_us": 171.39999999997053,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ]
+      ]
+    },
+    {
+      "key": "aten::threshold_backward",
+      "self_cpu_us": 2142.399999999994,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        []
+      ]
+    },
+    {
+      "key": "autograd::engine::evaluate_function: ConvolutionBackward0",
+      "self_cpu_us": 962.4999999999982,
+      "cpu_us": 0,
+      "calls": 40,
+      "shapes": []
+    },
+    {
+      "key": "ConvolutionBackward0",
+      "self_cpu_us": 195.49999999999272,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ]
+      ]
+    },
+    {
+      "key": "aten::convolution_backward",
+      "self_cpu_us": 33617.600000000035,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          64,
+          11,
+          11
+        ],
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [
+          64,
+          32,
+          3,
+          3
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided_",
+      "self_cpu_us": 71.29999999997199,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::resize_",
+      "self_cpu_us": 20.60000000002219,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided_",
+      "self_cpu_us": 39.500000000009095,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::resize_",
+      "self_cpu_us": 13.700000000006185,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided_",
+      "self_cpu_us": 12.400000000070577,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64,
+          32,
+          3,
+          3
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::resize_",
+      "self_cpu_us": 3.6999999999989086,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64,
+          32,
+          3,
+          3
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "torch::autograd::AccumulateGrad",
+      "self_cpu_us": 97.10000000004948,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64,
+          32,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "key": "aten::detach",
+      "self_cpu_us": 41.09999999997672,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64,
+          32,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "key": "detach",
+      "self_cpu_us": 63.699999999987995,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64,
+          32,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "key": "torch::autograd::AccumulateGrad",
+      "self_cpu_us": 33.69999999995525,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64
+        ]
+      ]
+    },
+    {
+      "key": "aten::detach",
+      "self_cpu_us": 23.800000000008367,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64
+        ]
+      ]
+    },
+    {
+      "key": "detach",
+      "self_cpu_us": 14.200000000026193,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          64
+        ]
+      ]
+    },
+    {
+      "key": "MaxPool2DWithIndicesBackward0",
+      "self_cpu_us": 156.20000000005166,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ]
+      ]
+    },
+    {
+      "key": "aten::max_pool2d_with_indices_backward",
+      "self_cpu_us": 5615.300000000016,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          13,
+          13
+        ],
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          128,
+          32,
+          13,
+          13
+        ]
+      ]
+    },
+    {
+      "key": "aten::zero_",
+      "self_cpu_us": 53.50000000005457,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ]
+      ]
+    },
+    {
+      "key": "aten::fill_",
+      "self_cpu_us": 1571.2999999999156,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        []
+      ]
+    },
+    {
+      "key": "ReluBackward0",
+      "self_cpu_us": 147.00000000000546,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ]
+      ]
+    },
+    {
+      "key": "aten::threshold_backward",
+      "self_cpu_us": 17194.499999999978,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        []
+      ]
+    },
+    {
+      "key": "ConvolutionBackward0",
+      "self_cpu_us": 290.599999999984,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ]
+      ]
+    },
+    {
+      "key": "aten::convolution_backward",
+      "self_cpu_us": 16184.799999999963,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          128,
+          32,
+          26,
+          26
+        ],
+        [
+          128,
+          1,
+          28,
+          28
+        ],
+        [
+          32,
+          1,
+          3,
+          3
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided_",
+      "self_cpu_us": 61.40000000001601,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::resize_",
+      "self_cpu_us": 21.3000000000211,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::as_strided_",
+      "self_cpu_us": 12.299999999959255,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32,
+          1,
+          3,
+          3
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "aten::resize_",
+      "self_cpu_us": 4.000000000025466,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32,
+          1,
+          3,
+          3
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "key": "torch::autograd::AccumulateGrad",
+      "self_cpu_us": 100.09999999993124,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32,
+          1,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "key": "aten::detach",
+      "self_cpu_us": 38.300000000102955,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32,
+          1,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "key": "detach",
+      "self_cpu_us": 69.29999999993379,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32,
+          1,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "key": "torch::autograd::AccumulateGrad",
+      "self_cpu_us": 34.300000000104774,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32
+        ]
+      ]
+    },
+    {
+      "key": "aten::detach",
+      "self_cpu_us": 24.200000000002547,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32
+        ]
+      ]
+    },
+    {
+      "key": "detach",
+      "self_cpu_us": 16.59999999993306,
+      "cpu_us": 0,
+      "calls": 20,
+      "shapes": [
+        [
+          32
+        ]
+      ]
+    }
+  ]
+}

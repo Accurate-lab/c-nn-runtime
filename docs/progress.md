@@ -158,3 +158,11 @@
   - 对比：PyTorch CPU基线seed42官方9914=99.14%、训练80.99秒；自研单次9918=99.18%，多对4张（+0.04pp），属于不同RNG/实现下的合理波动，不能宣称普遍更强。自研仍慢约6.8倍，但已实现从零训练且满足10分钟预算。
 - 证据：`docs/evidence/v0.7.0-history.csv`、`v0.7.0-training.json`、`v0.7.0-reload-best-eval.txt`；逐批实时日志由运行输出核对，history.csv为训练进程写入的真实15轮数据。标签 **`v0.7.0`**。
 - 范围：本次正式训练只跑了一个随机种子；未做多seed均值/置信区间；AVX2路径当前绑定支持该指令集的x64 CPU，可移植fallback尚未实现。下一步最终发布整理。
+
+## v0.7.1：分项性能剖析（不改变训练结果）
+
+- 新增 `bench/profile_c_runtime.cpp`（逐算子墙钟，预热3批、20批中位数）与 `bench/profile_torch.py`（前向/整步墙钟＋profiler反向叶算子），原始输出 `docs/evidence/v0.7.1-*`，完整对照见 [performance_profile.md](performance_profile.md)。
+- C运行时整步中位数79.0ms；PyTorch墙钟11.8271ms，自研整体慢约6.68倍。自研前向含损失31.849ms（40.3%），反向47.220ms（59.8%），Adam0.1001ms，zero_grad0.0038ms。
+- 自研最大热点：Conv2 forward **23.784ms（30.1%）**，Conv2 backward **34.068ms（43.1%）**，两者57.852ms=整步73.2%；两层卷积合计64.96ms=82.2%。
+- PyTorch参照：Conv2 forward1.031ms、backward1.681ms；整体前向6.3895ms、反向4.7102ms、Adam0.6228ms。自研Adam约快6.2倍、zero_grad约快12.7倍、Dropout前向约快2倍、损失约快5倍；主要差距在卷积（Conv2 fwd约23倍、bwd约20倍），另有FC反向约19倍、部分ReLU反向差距。
+- 结论：下一步先优化Conv2的forward和backward（寄存器/cache分块、复用im2col；提升GEMM算术强度），不要先动Adam/Dropout。profiler细分是核self CPU，与自研墙钟粒度不同，报告已明确口径，不把不同口径的细项强相加。

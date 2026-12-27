@@ -132,3 +132,9 @@ python tools\cnn_parity.py compare --c-logits .\build\artifacts\c_logits.bin --r
 - 最终模型：官方测试正确 **9,918/10,000，准确率99.18%，loss 0.0264816**；第15轮训练损失0.0346324/准确率98.9019%，验证损失0.0291578/准确率99.2333%。模型`reference/cnn_self_trained_seed20261227.nnckpt`独立重新加载复测同为9,918。该单次结果比PyTorch复现的9,914多4张（+0.04pp），属于合理初始化波动，不能宣称普遍更强。PyTorch CPU训练80.99秒，自研当前约551.9秒（约6.8倍慢），但已满足10分钟预算。
 - 训练逐轮日志：[docs/evidence/v0.7.0-history.csv](docs/evidence/v0.7.0-history.csv)；汇总：[v0.7.0-training.json](docs/evidence/v0.7.0-training.json)；重新加载复测：[v0.7.0-reload-best-eval.txt](docs/evidence/v0.7.0-reload-best-eval.txt)。
 - 当前最新标签 **`v0.7.0`**。下一步为独立发布整理：文档/可复现性核对/最终版本说明。未通过测试的功能不会写入已完成列表。
+
+### v0.7.1：分项计时与下一步方向
+
+实测一个 batch=128 的 C 运行时训练步约79ms，其中 **Conv2 forward 23.784ms + backward 34.068ms = 57.852ms，占73.2%**；PyTorch同条件整步约11.827ms（快约6.68×）。自研Adam、zero_grad等反而更快，主要差距在卷积。详见 [docs/performance_profile.md](docs/performance_profile.md) 与 `bench/profile_c_runtime.cpp`、`bench/profile_torch.py`。
+
+当前标签 **`v0.7.1-profile`**。若继续性能优化，优先做Conv2前后向的寄存器/缓存分块；之后才考虑发布整理。
