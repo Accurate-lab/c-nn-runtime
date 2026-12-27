@@ -26,6 +26,9 @@ NN_API int NN_CALL nn_graph_set_training(nn_graph_t* g, int enabled);
 NN_API int NN_CALL nn_graph_node_count(const nn_graph_t* g);
 NN_API int NN_CALL nn_graph_capacity(const nn_graph_t* g);
 NN_API size_t NN_CALL nn_graph_arena_bytes(const nn_graph_t* g);
+NN_API void* NN_CALL nn_graph_node_context(const nn_graph_t* g, int index);
+NN_API int NN_CALL nn_graph_node_get_params(const nn_graph_t* g, int index,
+                                           nn_param_view_t** params, int* count);
 
 #ifdef __cplusplus
 }

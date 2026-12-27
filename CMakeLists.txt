@@ -20,6 +20,8 @@ add_library(cnnruntime STATIC
     src/dll_loader.c
     src/graph.c
     src/nn_registry.c
+    src/loss.c
+    src/optimizer.c
 )
 target_include_directories(cnnruntime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_definitions(cnnruntime PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -58,4 +60,37 @@ target_include_directories(test_registry PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/te
 target_compile_definitions(test_registry PRIVATE _CRT_SECURE_NO_WARNINGS)
 add_dependencies(test_registry fc relu)
 add_test(NAME registry COMMAND test_registry registry.json
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_executable(test_grad_check tests/test_grad_check.c)
+target_link_libraries(test_grad_check PRIVATE cnnruntime)
+target_include_directories(test_grad_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+add_dependencies(test_grad_check fc relu)
+add_test(NAME grad_check COMMAND test_grad_check registry.json
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_executable(test_graph tests/test_graph.c)
+target_link_libraries(test_graph PRIVATE cnnruntime)
+target_include_directories(test_graph PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+add_dependencies(test_graph fc relu)
+add_test(NAME graph COMMAND test_graph registry.json
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_executable(mlp_xor examples/mlp_xor.c)
+target_link_libraries(mlp_xor PRIVATE cnnruntime)
+add_dependencies(mlp_xor fc relu)
+add_test(NAME xor_training COMMAND mlp_xor --config registry.json
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_library(cnnruntime_cpp STATIC cpp/runtime.cpp)
+target_link_libraries(cnnruntime_cpp PUBLIC cnnruntime)
+target_include_directories(cnnruntime_cpp PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+if(MSVC)
+    target_compile_options(cnnruntime_cpp PRIVATE /W4)
+endif()
+
+add_executable(mlp_xor_cpp examples/mlp_xor_cpp.cpp)
+target_link_libraries(mlp_xor_cpp PRIVATE cnnruntime_cpp)
+add_dependencies(mlp_xor_cpp fc relu)
+add_test(NAME cpp_facade_xor COMMAND mlp_xor_cpp registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
