@@ -90,3 +90,22 @@
 - 注册表现在3个算子，按名称排序为 `conv2d(0), fc(1), relu(2)`；`test_registry` 更新排序断言后正常。
 - VS2026 Release x64 重建成功；CTest **10/10通过**（新增 `conv2d`），其余9项回归全过。日志 `docs/evidence/v0.5.0-conv2d-ctest.txt`。
 - 还没有 `maxpool2d/flatten/dropout`，没有完整CNN图，也没有性能优化；下一步继续这些算子。
+
+## v0.5.0：CNN 算子集合完成
+
+### MaxPool2d（`feat/maxpool2d`，中间标签 `v0.5.0-maxpool2d`）
+
+- `ops/maxpool2d/maxpool2d.c`，生成 `maxpool2d.dll`。
+- 2×2、步长2、无重叠；NCHW；输出 `[N,C,floor(H/2),floor(W/2)]`。init只接受kernel=2（可选stride=2）。
+- forward 用 argmax 缓冲记录每个输出窗口胜出元素（0..3），容量不足仅在首次更大输入时 realloc；反向按索引只把梯度送回胜者，其余输入梯度为0。并列时保留先出现的元素。
+- `test_maxpool2d`：1×1×4×4取1..16 → PyTorch fixture `[6,8,14,16]`；上游梯度 `[1,2,3,4]` → dX 仅在(1,1),(1,3),(3,1),(3,3)为1,2,3,4；负值第二组确认argmax缓冲正确复用；错误输出形状和非法kernel被拒绝。通过。
+
+### Flatten 与 Dropout（`feat/flatten-dropout`）
+
+- `ops/flatten/flatten.c`：保存输入rank/shape，`[N,...]` 按行主序拷贝到 `[N,features]`；backward 严格检查并恢复原rank/shape，梯度逐元素复制。`test_flatten`：`[2,2,2,3]` 24个浮点到 `[2,12]`，前向顺序/反向逆映射一致，错误输出形状拒绝。
+- `ops/dropout/dropout.c`：固定 inverted dropout p=.5。forward 读取图当前 `training` 状态：训练时xorshift确定性生成mask（1保留），保留值×2；测试/构建时恒等。mask缓冲首次按需分配，后续复用。backward 训练时只在同mask保留位置×2，推理时恒等。无参数。
+- `test_dropout`：正在构建/推理时恒等且记录节点；冻结后切训练，用种子20261227得到7丢弃、9保留，输出只能是0或2x；反向dX与保留位置一致为0或2；切回推理输出dX恢复恒等。通过。
+- registry 现有6项，按名称排序 `conv2d(0), dropout(1), fc(2), flatten(3), maxpool2d(4), relu(5)`；`test_registry`更新后通过；其余旧测试按名称查找全部回归通过。
+- VS2026 Release x64构建成功，CTest **13/13通过**：新增 `maxpool2d, flatten, dropout`；日志 `docs/evidence/v0.5.0-*.txt`。
+
+**当前边界**：六个算子的单测都通过，但尚未新增整网示例证明 `Conv→ReLU→Pool→Conv→ReLU→Pool→Flatten→Dropout→FC` 在图上串起来端到端正确；也未导入 PyTorch权重或训练MNIST CNN。下一步是 v0.6.0 整网推理与同权对齐。标签 `v0.5.0`。

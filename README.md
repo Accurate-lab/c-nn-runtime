@@ -1,6 +1,6 @@
 # c-nn-runtime
 
-自研的轻量顺序神经网络训练/推理运行时。当前已打通 **FC/ReLU/Conv2d 显式前向与反向、Softmax 交叉熵、SGD、Adam 与权重保存/加载**，并通过 10 项 VS2026 测试；MaxPool2d、Flatten、Dropout 与完整 CNN 训练尚未实现，实际状态以 `git tag`、测试日志和 [docs/progress.md](docs/progress.md) 为准。
+自研的轻量顺序神经网络训练/推理运行时。当前已实现 **FC、ReLU、Conv2d、MaxPool2d、Flatten、Dropout 六个算子**，并打通反向传播、Softmax 交叉熵、SGD、Adam 与权重保存/加载；通过 13 项 VS2026 测试。**六个算子尚未组装成整网，同权推理对齐和 CNN 训练还未完成**，实际状态以 `git tag`、测试日志和 [docs/progress.md](docs/progress.md) 为准。
 
 ## 方案与工具链
 
@@ -31,6 +31,9 @@ ctest --test-dir build -C Release --output-on-failure
 | Adam | 每参数独立 `exp_avg/exp_avg_sq`、偏差修正，lr=.001、β=(.9,.999)、eps=1e-7 | `test_adam` 三步与 PyTorch 2.7.1 CPU 对照；`xor_adam` 4/4 |
 | 权重存取 | 带 magic/version/名称/形状/元素数的 little-endian `.nnckpt`，严格校验后统一写入 | `test_checkpoint`：保存→清零→加载→权重与输出精确恢复；错形状不破坏参数 |
 | Conv2d | NCHW、valid 3×3、stride1、无 padding；W `[Cout,Cin,3,3]`、bias、Xavier 初始化 | `test_conv2d`：前向/反向与 PyTorch fixture 对比；dX/dW/db 有限差分通过；形状错误被拒绝 |
+| MaxPool2d | 2×2、stride2，缓存每个窗口argmax，反向仅送回胜出位置 | `test_maxpool2d`：前向/反向与 PyTorch fixture一致；负值第二组复用缓冲正确 |
+| Flatten | 保留第0维（batch），其余维按NCHW顺序展平成 `[N,features]`；反向恢复原形状 | `test_flatten`：24元素 `[2,2,2,3]→[2,12]` 顺序一致，梯度逆映射一致 |
+| Dropout | 固定 p=.5 inverted dropout：训练用可复现mask、保留值×2，推理恒等；反向复用同一mask | `test_dropout`：16维中7丢弃9保留；训练梯度仅保留位置×2；推理前后向恒等 |
 | C++20 外观 | `cnn::Error`、`cnn::Runtime`、`cnn::Graph` RAII、`cnn::sgd_step`、`cnn::Adam`、`save_checkpoint/load_checkpoint` | `mlp_xor_cpp` 默认 SGD 及 `adam` 模式均 4/4 |
 
 ### XOR 实测
@@ -89,4 +92,4 @@ Adam 模式：
 
 ## 下一步
 
-当前最新标签 **`v0.5.0-conv2d`**。下一步为 `maxpool2d`、`flatten`、`dropout`，随后是整网推理对齐与从零训练。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。
+当前最新标签 **`v0.5.0`**：六个 CNN 算子已全部实现并单测通过，但尚未组装整网。下一步是整网前反向/同权重推理对齐，然后从零训练。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。

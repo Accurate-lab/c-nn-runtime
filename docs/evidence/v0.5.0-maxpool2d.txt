@@ -1,0 +1,3 @@
+﻿PASS maxpool2d forward matches PyTorch fixture
+PASS maxpool2d backward routes gradients only to winners
+ALL MAXPOOL2D TESTS PASSED

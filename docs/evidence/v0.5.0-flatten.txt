@@ -1,0 +1,2 @@
+﻿PASS flatten order and inverse shape
+ALL FLATTEN TESTS PASSED

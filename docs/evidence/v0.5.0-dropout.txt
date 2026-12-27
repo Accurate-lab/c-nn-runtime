@@ -1,0 +1,3 @@
+﻿PASS dropout training mask: 7 dropped, 9 kept and scaled
+PASS dropout eval identity and backward
+ALL DROPOUT TESTS PASSED
