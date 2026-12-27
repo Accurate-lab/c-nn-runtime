@@ -20,8 +20,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure with Visual Studio 2022
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Configure with Visual Studio 2026
+        run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64
 
       - name: Build Release
         run: cmake --build build --config Release --parallel 1
