@@ -1,0 +1,3 @@
+﻿Graph nodes=9 | params=34826 | batch=100 | checkpoint=reference\cnn_v09_final_epoch15.nnckpt
+OFFICIAL_TEST correct=9918/10000 accuracy=99.18%
+FORWARD_SECONDS=2.06121 AVG_MS_PER_IMAGE=0.206121

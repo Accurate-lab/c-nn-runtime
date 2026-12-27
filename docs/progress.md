@@ -198,3 +198,12 @@
 - 正确性：CTest13/13；Conv2的PyTorch fixture和有限差分在1/2/4/8线程全过；同权推理9914/10000、0预测分歧；max abs logit error3.62396e-5（与v0.8一致），mean2.3484e-6，allclose1e-4通过。10k前向约2.055s（与v0.8约2.04s相当；本次优化主要针对训练反向）。
 - **未重跑完整15轮训练**，99.18%仍是v0.7.0结果；按当前速度预计会更短，但必须实测后才能声明新耗时/精度。AVX2、FP-fast与Windows OpenMP DLL映射边界沿用v0.8说明。
 - 证据`docs/evidence/v0.9.0-*`，标签**`v0.9.0-perf`**。此前`v0.9.0-profile`是诊断标签，不冲突。
+
+### v0.9.0 用新内核重新完整训练15轮：成功
+
+- 同v0.7.0配方/seed=20261227，OMP8，新目录`build/artifacts/cnn_train_v09`，硬上限590秒。真实退出码0，**完整15轮，总耗时333.717秒＝5分33.7秒**（包括每轮验证、最终官方测试与权重保存），比v0.7.0的551.913秒少218.196秒、快约1.65倍。
+- 逐轮：第1轮val_acc97.7667%，第4轮98.8167%，第8轮99.0167%，第10轮99.1333%，第14轮99.2167%（本轮验证最高），第15轮train_loss .0343568/train_acc98.9204%、val_loss .0290519/val_acc99.1667%。每轮训练约20.7秒+验证约1.25秒。
+- 程序对最终epoch15权重评估官方t10k：**correct=9918/10000，accuracy=99.18%，loss=0.026293**。与v0.7.0同seed最终9918相同；loss略低。两次单seed结果不能宣传普遍更强。
+- 保存`best.nnckpt`为val最高epoch14，独立重载测官方9916/10000=99.16%（SHA-256 a705b990...）；`final.nnckpt`为epoch15，独立重载测得9918/10000=99.18%（SHA-256 ea827af0...）。报告主结果使用训练程序预先指定的最终轮模型9918，不拿val最佳替换为最终成绩。
+- 复制到`reference/cnn_v09_best_epoch14.nnckpt`、`cnn_v09_final_epoch15.nnckpt`；真实历史`docs/evidence/v0.9.0-training-history.csv`，汇总`v0.9.0-training.json`，重载`v0.9.0-reload-best.txt`、`v0.9.0-reload-final.txt`。
+- 标签升级为**`v0.9.0-trained`**（保留原`v0.9.0-perf`标签）。当前仍只有一个正式seed的多种子统计缺失；结果可靠但普遍优越性未证明。
