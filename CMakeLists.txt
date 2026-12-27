@@ -22,6 +22,7 @@ add_library(cnnruntime STATIC
     src/nn_registry.c
     src/loss.c
     src/optimizer.c
+    src/checkpoint.c
 )
 target_include_directories(cnnruntime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_definitions(cnnruntime PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -103,6 +104,14 @@ add_dependencies(test_adam fc relu)
 add_test(NAME adam COMMAND test_adam registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 add_test(NAME xor_adam COMMAND mlp_xor_cpp registry.json adam
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+add_executable(test_checkpoint tests/test_checkpoint.c)
+target_link_libraries(test_checkpoint PRIVATE cnnruntime)
+target_include_directories(test_checkpoint PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+target_compile_definitions(test_checkpoint PRIVATE _CRT_SECURE_NO_WARNINGS)
+add_dependencies(test_checkpoint fc relu)
+add_test(NAME checkpoint COMMAND test_checkpoint registry.json
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 # Ctrl+F5 in Visual Studio must use the directory containing registry.json

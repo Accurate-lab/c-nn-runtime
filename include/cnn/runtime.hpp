@@ -2,6 +2,7 @@
 #define CNN_RUNTIME_HPP
 
 #include "nn/nn_graph.h"
+#include "nn/nn_checkpoint.h"
 #include "nn/nn_optimizer.h"
 #include "nn/nn_registry.h"
 
@@ -110,6 +111,14 @@ public:
 private:
     nn_adam_t* handle_;
 };
+
+inline void save_checkpoint(const Graph& graph, const std::filesystem::path& path) {
+    check(nn_checkpoint_save(graph.native(), path.string().c_str()), "nn_checkpoint_save");
+}
+
+inline void load_checkpoint(Graph& graph, const std::filesystem::path& path) {
+    check(nn_checkpoint_load(graph.native(), path.string().c_str()), "nn_checkpoint_load");
+}
 
 } // namespace cnn
 
