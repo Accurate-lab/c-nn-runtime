@@ -30,6 +30,16 @@
       "backward": "nn_fc_backward",
       "get_params": "nn_fc_get_params",
       "release": "nn_fc_release"
+    },
+    {
+      "name": "maxpool2d",
+      "dll": "maxpool2d.dll",
+      "abi_version": 1,
+      "init": "nn_maxpool2d_init",
+      "forward": "nn_maxpool2d_forward",
+      "backward": "nn_maxpool2d_backward",
+      "get_params": "nn_maxpool2d_get_params",
+      "release": "nn_maxpool2d_release"
     }
   ]
 }
