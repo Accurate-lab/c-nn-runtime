@@ -109,3 +109,20 @@
 - VS2026 Release x64构建成功，CTest **13/13通过**：新增 `maxpool2d, flatten, dropout`；日志 `docs/evidence/v0.5.0-*.txt`。
 
 **当前边界**：六个算子的单测都通过，但尚未新增整网示例证明 `Conv→ReLU→Pool→Conv→ReLU→Pool→Flatten→Dropout→FC` 在图上串起来端到端正确；也未导入 PyTorch权重或训练MNIST CNN。下一步是 v0.6.0 整网推理与同权对齐。标签 `v0.5.0`。
+
+## v0.6.0：完整 CNN 同权推理对齐通过
+
+- 分支 `feat/cnn-parity`；新增 `examples/cnn_mnist_eval.cpp`、`tools/cnn_parity.py`、`reference/cnn_baseline.nnckpt`。
+- 计算图9个节点，顺序：
+  `node0 Conv(1→32) → node1 ReLU → node2 MaxPool2d → node3 Conv(32→64) → node4 ReLU → node5 MaxPool2d → node6 Flatten → node7 Dropout → node8 FC(1600→10)`。
+- 测试batch=100，10,000张恰好100批；输入 `/255` float32 NCHW；`graph.training(false)`，Dropout为恒等。图容量12，实际9节点。所有中间缓冲区由示例的`std::vector`持有，图节点保存视图。
+- 权重由 `tools/cnn_parity.py export` 从已复验的 PyTorch `model_final.pt` 严格加载state_dict后转换；映射 `conv1/conv2/fc.weight/bias` 到 `.nnckpt` 的 `node0/node3/node8.weight/bias`，参数34,826；检查点139,510字节，SHA-256 `3e25c90f28ec84a470d84081a4b644a4ec3b8418e946eb5c78c1323bfc187354`。转换文件已提交Git（小型模型权重），原始PyTorch `.pt` 保留在PyTorch基线目录。
+- 自研运行时实测：`Graph nodes=9 | params=34826 | batch=100`，`OFFICIAL_TEST correct=9914/10000 accuracy=99.14%`，退出码0。前向含复制/归一化/计数7.997秒，平均0.800ms/图。
+- PyTorch 2.7.1+cpu 在相同 `model.eval()`、batch=100、10,000张上计算参考 logits（仅作对照）：正确9,914，准确率99.14%。逐样本比较：
+  - 预测分歧 **0/10000**；
+  - logits最大绝对误差 **3.4332275390625e-05**；
+  - 平均绝对误差 **2.3515408429375384e-06**；
+  - `np.allclose(atol=1e-4, rtol=0)` 为真。
+- 实际证据：`docs/evidence/v0.6.0-c-inference.txt`、`docs/evidence/v0.6.0-parity.json`；报告含torch权重哈希、自研checkpoint哈希、C logits哈希。Python脚本声明仅为PyTorch对照的开发依赖，不参与C构建/CTest。
+- 现有CTest仍13/13通过；本轮没有新增独立整网梯度测试（同权前向对齐用于验证整网推理；从零训练仍需v0.7优化后验证反向整链路）。
+- 标签 **`v0.6.0`**。下一步 v0.7：优化朴素卷积（im2col+SGEMM、OpenMP）并保持与参考/对齐一致，再v1.0从零训练。
