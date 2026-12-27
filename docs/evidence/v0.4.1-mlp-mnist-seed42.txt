@@ -1,0 +1,7 @@
+Loading MNIST IDX from ".\\data\\MNIST\\raw"
+Model: FC(784->114) -> ReLU -> FC(114->10), trainable params=90640
+Init: U(-0.01,0.01), biases=0.1, seeds=42/1868041469 | optimizer=SGD lr=0.01 batch=1 epochs=1
+Train=55000 holdout=5000 official_test=10000
+TRAIN_SECONDS=7.4977860 EVAL_SECONDS=0.1535947 last_train_loss=0.0008819
+HOLDOUT correct=4825/5000 accuracy=96.5000000% loss=0.1212926
+OFFICIAL_TEST correct=9571/10000 accuracy=95.7100000% loss=0.1379947
