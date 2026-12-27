@@ -2,6 +2,9 @@
 
 #include <stdlib.h>
 #include <string.h>
+#if defined(NN_AVX2)
+#include <immintrin.h>
+#endif
 
 /* Fixed baseline recipe: inverted dropout with p=0.5. */
 typedef struct dropout_ctx {
@@ -76,7 +79,22 @@ NN_API int NN_CALL nn_dropout_backward(void* opaque, const nn_tensor_t* grad_out
     if (!grad_in->data || grad_in->size != ctx->last_size) return NN_ERR_SHAPE;
     if (ctx->last_training) {
         if (!ctx->mask) return NN_ERR_STATE;
-        for (i = 0; i < ctx->last_size; ++i) grad_in->data[i] = ctx->mask[i] ? grad_out->data[i] * 2.0f : 0.0f;
+#if defined(NN_AVX2)
+        {
+            const __m256 zero = _mm256_setzero_ps();
+            const __m256 two = _mm256_set1_ps(2.0f);
+            for (i = 0; i + 8 <= ctx->last_size; i += 8) {
+                __m128i bytes = _mm_loadl_epi64((const __m128i*)(ctx->mask + i));
+                __m256 mf = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(bytes));
+                __m256 keep = _mm256_cmp_ps(mf, zero, _CMP_GT_OQ);
+                __m256 g = _mm256_mul_ps(_mm256_loadu_ps(grad_out->data + i), two);
+                _mm256_storeu_ps(grad_in->data + i, _mm256_and_ps(g, keep));
+            }
+        }
+#else
+        i = 0;
+#endif
+        for (; i < ctx->last_size; ++i) grad_in->data[i] = ctx->mask[i] ? grad_out->data[i] * 2.0f : 0.0f;
     } else {
         memcpy(grad_in->data, grad_out->data, ctx->last_size * sizeof(float));
     }

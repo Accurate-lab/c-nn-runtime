@@ -1,0 +1,14 @@
+﻿CNN TRAIN (optimized Conv2d: im2col+OpenMP) nodes=9 params=34826 batch=128 epochs=1 max_seconds=90
+
+EPOCH 1 batch 1/422 elapsed=0.0372937s train_sec_per_batch=0.0372935 projected_epoch=15.7379s projected_remaining_15=15.7379s
+EPOCH 1 batch 10/422 elapsed=0.285977s train_sec_per_batch=0.0285977 projected_epoch=12.0682s projected_remaining_15=12.0682s
+EPOCH 1 batch 50/422 elapsed=1.4125s train_sec_per_batch=0.02825 projected_epoch=11.9215s projected_remaining_15=11.9215s
+EPOCH 1 batch 100/422 elapsed=2.76679s train_sec_per_batch=0.0276679 projected_epoch=11.6758s projected_remaining_15=11.6758s
+EPOCH 1 batch 150/422 elapsed=4.0564s train_sec_per_batch=0.0270427 projected_epoch=11.412s projected_remaining_15=11.412s
+EPOCH 1 batch 200/422 elapsed=5.3472s train_sec_per_batch=0.026736 projected_epoch=11.2826s projected_remaining_15=11.2826s
+EPOCH 1 batch 250/422 elapsed=6.64107s train_sec_per_batch=0.0265643 projected_epoch=11.2101s projected_remaining_15=11.2101s
+EPOCH 1 batch 300/422 elapsed=7.95532s train_sec_per_batch=0.0265177 projected_epoch=11.1905s projected_remaining_15=11.1905s
+EPOCH 1 batch 350/422 elapsed=9.23929s train_sec_per_batch=0.026398 projected_epoch=11.1399s projected_remaining_15=11.1399s
+EPOCH 1 batch 400/422 elapsed=10.5386s train_sec_per_batch=0.0263464 projected_epoch=11.1182s projected_remaining_15=11.1182s
+EPOCH_DONE 1 train_loss=0.371471 train_acc=88.8759% val_loss=0.0867923 val_acc=97.7833% train_sec=11.1086 val_sec=0.374453 total_elapsed=11.4832s
+COMPLETED epochs=1 OFFICIAL_TEST correct=9730/10000 accuracy=97.3% loss=0.0924254 total_train_eval_seconds=12.1449s
