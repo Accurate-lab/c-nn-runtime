@@ -3,6 +3,7 @@
    or accuracy result is derived from these values. Warmup + median over repeats. */
 #include "cnn/runtime.hpp"
 #include "nn/nn_loss.h"
+#include "nn/nn_conv_profile.h"
 
 #include <algorithm>
 #include <chrono>
@@ -47,6 +48,7 @@ int main(int argc,char** argv){
         cnn::check(flat.forward(lf,&tp2,&tfl,g.native()),"flatten fwd");cnn::check(drop.forward(ld,&tfl,&tdr,g.native()),"dropout fwd");cnn::check(fc.forward(ll,&tdr,&tlogits,g.native()),"fc fwd");
         g.freeze();g.training(true);cnn::Adam adam(g,0.001f,0.9f,0.999f,1e-7f);
         std::vector<std::vector<double>> t(21);
+        std::vector<std::vector<double>> phase2(4);
         std::vector<double> total;
         float loss_placeholder = 0.0f;
         std::vector<int> labels(B);for(int i=0;i<B;++i)labels[i]=i%10;
@@ -69,7 +71,15 @@ int main(int argc,char** argv){
             T_BEGIN(flatb) std::memset(gp2.data(),0,gp2.size()*sizeof(float)); flat.backward(lf,&tgfl,&tgp2,g.native()); T_END(13)
             T_BEGIN(pool2b) std::memset(ga2.data(),0,ga2.size()*sizeof(float)); pool.backward(pc2,&tgp2,&tga2,g.native()); T_END(14)
             T_BEGIN(relu2b) std::memset(gh2.data(),0,gh2.size()*sizeof(float)); relu.backward(r2,&tga2,&tgh2,g.native()); T_END(15)
-            T_BEGIN(conv2b) std::memset(gp1.data(),0,gp1.size()*sizeof(float)); conv.backward(c2,&tgh2,&tgp1,g.native()); T_END(16)
+            T_BEGIN(conv2b) std::memset(gp1.data(),0,gp1.size()*sizeof(float));
+            if (rec) { nn_conv2d_profile_enable(1); nn_conv2d_profile_reset(); }
+            conv.backward(c2,&tgh2,&tgp1,g.native());
+            if (rec) {
+                double pm[4]; unsigned long long pc = 0; nn_conv2d_profile_read(pm,&pc);
+                for (int pp=0;pp<4;++pp) phase2[pp].push_back(pm[pp]);
+                nn_conv2d_profile_enable(0);
+            }
+            T_END(16)
             T_BEGIN(pool1b) std::memset(ga1.data(),0,ga1.size()*sizeof(float)); pool.backward(pc1,&tgp1,&tga1,g.native()); T_END(17)
             T_BEGIN(relu1b) std::memset(gh1.data(),0,gh1.size()*sizeof(float)); relu.backward(r1,&tga1,&tgh1,g.native()); T_END(18)
             T_BEGIN(conv1b) std::memset(gx.data(),0,gx.size()*sizeof(float)); conv.backward(c1,&tgh1,&tgx,g.native()); T_END(19)
@@ -85,6 +95,9 @@ int main(int argc,char** argv){
         std::cout<<"C_RUNTIME_PROFILE batch=128 repeats="<<repeats<<" median_ms total="<<std::setprecision(4)<<total_med<<" forward="<<fwd<<" backward="<<bwd<<" zero="<<med[0]<<" adam="<<med[20]<<"\n";
         std::cout<<"component,median_ms,percent_of_total\n";
         for(int i=0;i<21;++i)std::cout<<all_names[i]<<","<<std::setprecision(5)<<med[i]<<","<<(100.0*med[i]/total_med)<<"\n";
+        std::cout<<"conv2_backward_internal_median_ms,db,dW,dCol,col2im\n";
+        for(int i=0;i<4;++i) std::cout<<(i?",":"")<<std::setprecision(5)<<median(phase2[i]);
+        std::cout<<"\n";
         return 0;
     }catch(const std::exception&e){std::cerr<<"ERROR: "<<e.what()<<"\n";return 1;}
 }
