@@ -2,9 +2,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#if defined(NN_AVX2)
-#include <omp.h>
-#endif
 
 typedef struct maxpool2d_ctx {
     nn_op_context_t base;
@@ -97,34 +94,6 @@ NN_API int NN_CALL nn_maxpool2d_backward(void* opaque, const nn_tensor_t* grad_o
         grad_in->shape[1] != ctx->last_channels || grad_in->shape[2] != ctx->last_h ||
         grad_in->shape[3] != ctx->last_w ||
         grad_in->size != (size_t)ctx->last_batch * ctx->last_channels * ctx->last_h * ctx->last_w) return NN_ERR_SHAPE;
-#if defined(NN_AVX2)
-    /* 2x2 stride-2 windows are disjoint. Parallelize whole (n,c) planes:
-       each thread zeroes and scatters only its own private plane. */
-    {
-        size_t planes = (size_t)ctx->last_batch * (size_t)ctx->last_channels;
-        size_t plane;
-        #pragma omp parallel
-        {
-            int tid = omp_get_thread_num(), threads = omp_get_num_threads();
-            for (plane = (size_t)tid; plane < planes; plane += (size_t)threads) {
-                float* gi = grad_in->data + plane * (size_t)ctx->last_h * ctx->last_w;
-                const float* go = grad_out->data + plane * (size_t)ctx->last_oh * ctx->last_ow;
-                const unsigned char* am = ctx->argmax + plane * (size_t)ctx->last_oh * ctx->last_ow;
-                int yy, xx;
-                memset(gi, 0, (size_t)ctx->last_h * ctx->last_w * sizeof(float));
-                for (yy = 0; yy < ctx->last_oh; ++yy) {
-                    for (xx = 0; xx < ctx->last_ow; ++xx) {
-                        size_t oi = (size_t)yy * ctx->last_ow + xx;
-                        unsigned char winner = am[oi];
-                        size_t ii = ((size_t)yy * 2 + winner / 2) * ctx->last_w + (size_t)xx * 2 + winner % 2;
-                        gi[ii] = go[oi];
-                    }
-                }
-            }
-        }
-        return NN_OK;
-    }
-#else
     memset(grad_in->data, 0, grad_in->size * sizeof(float));
     for (n = 0; n < ctx->last_batch; ++n) {
         for (c = 0; c < ctx->last_channels; ++c) {
@@ -139,7 +108,6 @@ NN_API int NN_CALL nn_maxpool2d_backward(void* opaque, const nn_tensor_t* grad_o
             }
         }
     }
-#endif
     return NN_OK;
 }
 

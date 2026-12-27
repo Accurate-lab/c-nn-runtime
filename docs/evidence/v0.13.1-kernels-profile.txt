@@ -1,0 +1,25 @@
+﻿C_RUNTIME_PROFILE batch=128 repeats=20 median_ms total=21.68 forward=9.41 backward=12.32 zero=0.0044 adam=0.1015
+component,median_ms,percent_of_total
+zero_grad,0.0044,0.020291
+conv1_fwd,0.6922,3.1921
+relu1_fwd,0.5922,2.7309
+pool1_fwd,1.0874,5.0145
+conv2_fwd,5.457,25.165
+relu2_fwd,0.2079,0.95873
+pool2_fwd,0.3567,1.6449
+flatten_fwd,0.0353,0.16279
+dropout_fwd,0.8793,4.0549
+fc_fwd,0.0903,0.41642
+loss,0.0122,0.05626
+fc_bwd,0.0865,0.39889
+dropout_bwd,0.0413,0.19045
+flatten_bwd,0.0219,0.10099
+pool2_bwd,0.1437,0.66267
+relu2_bwd,0.3945,1.8192
+conv2_bwd,6.4861,29.911
+pool1_bwd,1.7303,7.9792
+relu1_bwd,1.443,6.6544
+conv1_bwd,1.9709,9.0888
+adam_step,0.1015,0.46807
+conv2_backward_internal_median_ms,db,dW,dCol,col2im
+0.0728,3.6466,2.006,0.6192
