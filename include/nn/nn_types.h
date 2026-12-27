@@ -32,6 +32,8 @@ typedef enum nn_dtype {
     NN_FLOAT32 = 1
 } nn_dtype_t;
 
+typedef struct nn_graph nn_graph_t;
+
 /* Contiguous row-major tensor view. The view never owns data. */
 typedef struct nn_tensor {
     float* data;

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "operators": [
+    {
+      "name": "relu",
+      "dll": "relu.dll",
+      "abi_version": 1,
+      "init": "nn_relu_init",
+      "forward": "nn_relu_forward",
+      "backward": "nn_relu_backward",
+      "get_params": "nn_relu_get_params",
+      "release": "nn_relu_release"
+    },
+    {
+      "name": "fc",
+      "dll": "fc.dll",
+      "abi_version": 1,
+      "init": "nn_fc_init",
+      "forward": "nn_fc_forward",
+      "backward": "nn_fc_backward",
+      "get_params": "nn_fc_get_params",
+      "release": "nn_fc_release"
+    }
+  ]
+}
