@@ -1,6 +1,6 @@
 # c-nn-runtime
 
-自研的轻量顺序神经网络训练/推理运行时。当前已打通 **FC/ReLU 显式前向、反向传播、Softmax 交叉熵与 SGD**，并通过 6 项 VS2026 测试；CNN 算子尚未实现，实际状态以 `git tag`、测试日志和 [docs/progress.md](docs/progress.md) 为准。
+自研的轻量顺序神经网络训练/推理运行时。当前已打通 **FC/ReLU 显式前向、反向传播、Softmax 交叉熵、SGD、Adam 与权重保存/加载**，并通过 9 项 VS2026 测试；CNN 算子尚未实现，实际状态以 `git tag`、测试日志和 [docs/progress.md](docs/progress.md) 为准。
 
 ## 方案与工具链
 
@@ -28,7 +28,9 @@ ctest --test-dir build -C Release --output-on-failure
 | 算子 DLL | `fc.dll`（Xavier均匀初始化、W/b梯度）、`relu.dll` | `test_grad_check` 有限差分通过 |
 | 计算图 | 建图 push、freeze、重复前向、逆序 backward、梯度清零、训练模式；运行时分配各节点 grad_in 缓冲 | `test_graph` |
 | 训练 | 稳定 Softmax 交叉熵、SGD | `test_grad_check`；`mlp_xor` |
-| C++20 外观 | `cnn::Error`、`cnn::Runtime`、`cnn::Graph` RAII、`cnn::sgd_step` | `mlp_xor_cpp`，与纯 C 示例结果一致 |
+| Adam | 每参数独立 `exp_avg/exp_avg_sq`、偏差修正，lr=.001、β=(.9,.999)、eps=1e-7 | `test_adam` 三步与 PyTorch 2.7.1 CPU 对照；`xor_adam` 4/4 |
+| 权重存取 | 带 magic/version/名称/形状/元素数的 little-endian `.nnckpt`，严格校验后统一写入 | `test_checkpoint`：保存→清零→加载→权重与输出精确恢复；错形状不破坏参数 |
+| C++20 外观 | `cnn::Error`、`cnn::Runtime`、`cnn::Graph` RAII、`cnn::sgd_step`、`cnn::Adam`、`save_checkpoint/load_checkpoint` | `mlp_xor_cpp` 默认 SGD 及 `adam` 模式均 4/4 |
 
 ### XOR 实测
 
@@ -44,7 +46,15 @@ epoch=4000 loss=0.002392
 final_loss=0.002392 predicted=[0,1,1,0] labels=[0,1,1,0] correct=4/4
 ```
 
-RAII 版本输出：`C++20 RAII facade: final_loss=0.00239169 predictions=0,1,1,0 correct=4/4 nodes=3`。
+RAII 版本默认 SGD 输出形如：`C++20 RAII facade (SGD lr=0.1): final_loss=0.00239169 predictions=0,1,1,0 correct=4/4 nodes=3`。
+
+Adam 模式：
+
+```powershell
+.\build\bin\mlp_xor_cpp.exe .\build\bin\registry.json adam
+# C++20 RAII facade (Adam lr=0.01): final_loss=8.71332e-05 predictions=0,1,1,0
+# correct=4/4 nodes=3
+```
 
 在 Visual Studio 2026 中可将 `mlp_xor_cpp` 设为启动项目后按 Ctrl+F5；CMake 已为两个示例设置 `VS_DEBUGGER_WORKING_DIRECTORY=$<TARGET_FILE_DIR:...>`，使调试器在 `registry.json`、算子 DLL 所在目录启动。若修改 `CMakeLists.txt` 后 VS 尚未自动重配，执行一次 `cmake --build build --config Release --parallel 1` 后重试。
 
@@ -59,4 +69,4 @@ RAII 版本输出：`C++20 RAII facade: final_loss=0.00239169 predictions=0,1,1,
 
 ## 下一步
 
-当前最新标签 **`v0.3.0`**。下一步为 Adam、卷积/池化/Dropout 等 CNN 算子、PyTorch 权重导入与推理对齐。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。
+当前最新标签 **`v0.4.0`**。下一步为 `conv2d`、`maxpool2d`、`flatten`、`dropout` 等 CNN 算子、PyTorch 权重导入与推理对齐。未通过测试的功能不会写入已完成列表。实训 Git 路线见仓库外的 [完整实施路线](<../c-nn-runtime完整实施路线.md>)；阶段实际状态以 [docs/progress.md](docs/progress.md) 为准。

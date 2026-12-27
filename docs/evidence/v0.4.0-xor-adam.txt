@@ -1,0 +1,2 @@
+﻿C++20 RAII facade (Adam lr=0.01): final_loss=8.71332e-05 predictions=0,1,1,0
+correct=4/4 nodes=3

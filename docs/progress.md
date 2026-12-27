@@ -28,3 +28,29 @@
 - 原因：命令行/CTest 在 `build/bin` 运行，但生成的 VS 调试配置默认工作目录不是该目录。
 - 修复：在 `CMakeLists.txt` 为 `mlp_xor`、`mlp_xor_cpp` 设置 `VS_DEBUGGER_WORKING_DIRECTORY=$<TARGET_FILE_DIR:...>`；重新生成后 `.vcxproj` 的 Release x64 `LocalDebuggerWorkingDirectory` 指向 `build/bin`。
 - 复验：从 `build/bin` 不带参数运行 C++ 示例，退出码 0、输出 `correct=4/4 nodes=3`；纯 C 示例退出码 0；CTest 6/6 通过。标签 `v0.3.1`。
+
+## v0.4.0：Adam 和权重文件完成
+
+实际完成日期：2026-12-27 晚间；工具链仍为 VS2026 Release x64。
+
+### Adam（分支 `feat/adam`，标签 `v0.4.0-adam`）
+
+- `nn_adam_t` 对冻结图中每个唯一参数的每个元素分别保存 `exp_avg`、`exp_avg_sq`；首个参数位于 FC 节点，两个 FC 实例各自有状态。
+- 默认配置与 PyTorch 对齐：lr=0.001、β1=0.9、β2=0.999、eps=1e-7；无 weight decay。按 `t=1,2,3...` 做偏差修正，`pow`/`sqrt` 中间计算用 double，矩估计存 float。
+- `test_adam`：手工给定的 6 个参数、3 步梯度，逐元素与 torch 2.7.1+cpu `torch.optim.Adam` 对比，容差 `2e-7`，通过。非法 epsilon 返回 `NN_ERR_INVALID_ARGUMENT`；未冻结创建返回 `NN_ERR_NOT_FROZEN`。
+- `mlp_xor_cpp registry.json adam`：C++ `cnn::Adam(graph, 0.01f)`，4000 步后 loss=8.71332e-05、预测 `0,1,1,0`、4/4，退出码 0。
+- C++ 外观新增 `cnn::Adam`，禁止拷贝、可移动、析构自动释放；原 SGD 路径保留，回归通过。
+
+### 权重存取（分支 `feat/checkpoint`）
+
+- 新 API：`nn_checkpoint_save/load`，C++ 外观 `cnn::save_checkpoint/load_checkpoint`。
+- `.nnckpt` 格式：8字节 magic `NNCHKPT1`；u32 version=1；u32 tensor count；每个张量含 u32 name长度、ASCII名 `node{节点号}.{weight/bias}`、u32 rank、各维 u32、u32 元素数、float 的 little-endian IEEE754 位模式。参数按图节点顺序输出，共享上下文只导出一次。
+- 加载先验证 magic/version/数量/名称/rank/各维度/元素数，新的值先放临时缓冲，全部通过后才统一覆盖参数；错误不会只改一半模型。
+- `test_checkpoint`：3→2 FC 保存→清零权重→加载→权重逐字节恢复、重新前向输出逐字节等于原输出；未冻结保存返回 NOT_FROZEN；缺文件 IO；坏 magic PARSE；将 3→2 权重加载到 3→3 图返回 SHAPE 且目标权重不被修改。测试文件 106 字节。
+
+### 当前验证汇总
+
+- `cmake --build build --config Release --parallel 1`：成功。
+- CTest：`arena, registry, grad_check, graph, xor_training, cpp_facade_xor, adam, xor_adam, checkpoint` 共 **9/9 通过**。
+- 最新正式里程碑标签：**`v0.4.0`**；`v0.4.0-adam` 为 Adam 完成时的中间标签。
+- 下一步：M5 CNN 算子（`conv2d`、`maxpool2d`、`flatten`、`dropout`），目前仍未实现、未训练 MNIST CNN。
